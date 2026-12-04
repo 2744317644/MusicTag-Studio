@@ -9,22 +9,23 @@
 
 ## 当前状态
 
-**Phase 1（基础工程）、Phase 2（元数据引擎）与 Phase 3（本地音乐库）已完成，Windows 端已实际构建与验证。**
+**Phase 1（基础工程）、Phase 2（元数据引擎）、Phase 3（本地音乐库）与 Phase 4（标签编辑器/批量编辑/历史回滚）已完成，Windows 端已实际构建与验证。**
 
 | 能力 | 状态 |
 | --- | --- |
 | Flutter 三端工程与 Rust workspace | ✅ |
-| flutter_rust_bridge FFI（19 个真实入口） | ✅ Windows 已验证 |
+| flutter_rust_bridge FFI（24 个真实入口） | ✅ Windows 已验证 |
 | Material 3 明暗主题、桌面三栏 / 移动端底部导航 | ✅ |
 | 平台文件选择抽象（file_picker 13） | ✅ Windows 已验证 |
 | Rust 元数据探测（Lofty，8 种格式） | ✅ Windows 已验证 |
 | MP3 / FLAC / M4A 标签写入 + 封面读写 | ✅ 真实样本测试 |
 | 写入校验、冲突检测、备份、回滚 | ✅ Windows 已验证 |
 | SQLite 音乐库、增量扫描、搜索/排序/筛选、多字段聚合 | ✅ Windows 已验证 |
-| 单曲/批量编辑 UI、在线元数据 | ⏳ Phase 4–5 |
+| 单曲标签编辑器、批量编辑、编辑历史回滚 | ✅ Windows 已验证 |
+| 在线元数据（MusicBrainz / Cover Art Archive） | ⏳ Phase 5 |
 | Android / iOS 构建验证 | ⏳ 缺少 Android SDK / macOS |
 
-> 说明：Android 与 iOS 工程和 FFI 接入已生成，但此开发机没有 Android SDK 与 macOS，尚未构建验证，不能标记为“已完成”。Windows 的 7 项集成测试为真实 FFI + 真实文件 / 真实 SQLite 调用；Rust 的 27 项测试与 11 项写入测试全部使用真实 MP3/FLAC/M4A 样本。
+> 说明：Android 与 iOS 工程和 FFI 接入已生成，但此开发机没有 Android SDK 与 macOS，尚未构建验证，不能标记为“已完成”。Windows 的 8 项集成测试为真实 FFI + 真实文件 / 真实 SQLite 调用；Rust 的 28 项测试（含 12 项真实格式写入测试）与 Flutter 的 16 项组件测试全部通过。
 
 ![MusicTag Studio Windows 主界面](docs/screenshots/windows-home.png)
 
@@ -97,13 +98,13 @@ flutter_rust_bridge_codegen generate
 # Rust：13 个单元测试 + 11 个真实格式写入测试 + 3 个音乐库测试
 cargo test -p music_core
 
-# Flutter 静态检查 + 单元/Widget 测试（14 个）
+# Flutter 静态检查 + 单元/Widget 测试（16 个）
 cd apps\flutter_app
 flutter analyze
 flutter test
 
-# Windows 真实 FFI 集成测试（7 个）：WAV 探测、哈希、MP3 写入、冲突拒绝、
-# 真实目录扫描/SQLite 搜索、事务自检
+# Windows 真实 FFI 集成测试（8 个）：WAV 探测、哈希、MP3 写入、冲突拒绝、
+# 真实目录扫描/SQLite 搜索、编辑历史回滚、事务自检
 flutter test integration_test/core_engine_test.dart -d windows
 ```
 
@@ -138,8 +139,19 @@ Phase 2 的标签/封面写入已复用该管线：先写同格式临时副本�
 - **UI**：Home 显示真实统计与最近添加；桌面检查器显示选中曲目；导入/扫描显示真实
   统计报告。
 - **当前边界**：Android SAF / iOS security-scoped 文档尚未接入 Rust 扫描；
-  `edit_history`、`batch_jobs`、`online_cache` 表已建立但写入逻辑属于后续 Phase。
+  `edit_history` 已由 Phase 4 使用；`batch_jobs`、`online_cache` 表已建立但写入逻辑属于后续 Phase。
 - 完整说明见 [Phase 3 报告](docs/phase-3-report.md)。
+
+## Phase 4 标签编辑与批量工具
+
+- **单曲编辑器**：`/editor/:fileId` 通过 Rust 读取真实标签，只提交改动字段；保存前展示字段差异，
+  写入使用同格式临时副本、哈希冲突检测、字段/封面回读验证，并始终生成备份。
+- **批量编辑**：`/batch` 支持最多 500 首选择、14 个字段的按需覆盖/清空；预览走 Rust dry-run
+  （真实解析、不写入），应用逐文件独立事务，失败不会中断其它文件。
+- **编辑历史**：每次成功写入记录事务号、后置哈希与备份；回滚前校验当前文件哈希，外部修改会
+  以 `E_CONFLICT` 拒绝，避免覆盖用户之后的修改。
+- **封面**：在编辑器中导入/替换/移除封面（JPG/PNG，≤12 MB），沿用 Phase 2 的字节级验证。
+- 完整说明与真实测试记录见 [Phase 4 报告](docs/phase-4-report.md)。
 
 ## Phase 2 写入能力
 
@@ -167,3 +179,4 @@ Phase 2 的标签/封面写入已复用该管线：先写同格式临时副本�
 - [Phase 1 报告](docs/phase-1-report.md)
 - [Phase 2 报告](docs/phase-2-report.md)
 - [Phase 3 报告](docs/phase-3-report.md)
+- [Phase 4 报告](docs/phase-4-report.md)

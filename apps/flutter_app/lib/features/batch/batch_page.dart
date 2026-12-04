@@ -1,170 +1,423 @@
-import 'package:flutter/material.dart';
+import 'dart:convert';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/library_repository.dart';
+import '../../src/rust/api.dart' as rust;
+import '../library/song_list.dart';
 import '../shared/page_header.dart';
 
-class BatchPage extends StatelessWidget {
+class _BatchField {
+  const _BatchField(
+    this.key,
+    this.label, {
+    this.numeric = false,
+    this.multiValue = false,
+  });
+
+  final String key;
+  final String label;
+  final bool numeric;
+  final bool multiValue;
+}
+
+const _batchFields = <_BatchField>[
+  _BatchField('title', 'Title'),
+  _BatchField('artist', 'Artist', multiValue: true),
+  _BatchField('album', 'Album'),
+  _BatchField('album_artist', 'Album artist'),
+  _BatchField('genre', 'Genre', multiValue: true),
+  _BatchField('year', 'Year', numeric: true),
+  _BatchField('track_number', 'Track number', numeric: true),
+  _BatchField('track_total', 'Track total', numeric: true),
+  _BatchField('disc_number', 'Disc number', numeric: true),
+  _BatchField('disc_total', 'Disc total', numeric: true),
+  _BatchField('composer', 'Composer', multiValue: true),
+  _BatchField('comment', 'Comment'),
+  _BatchField('bpm', 'BPM', numeric: true),
+  _BatchField('isrc', 'ISRC'),
+];
+
+const _batchQuery = SongsQuery(sort: 'artist', limit: 500);
+
+class BatchPage extends ConsumerStatefulWidget {
   const BatchPage({super.key});
+
+  @override
+  ConsumerState<BatchPage> createState() => _BatchPageState();
+}
+
+class _BatchPageState extends ConsumerState<BatchPage> {
+  final Set<int> _selected = {};
+  final Set<String> _enabled = {};
+  final Map<String, TextEditingController> _controllers = {};
+  bool _working = false;
+  String _progress = '';
+
+  @override
+  void initState() {
+    super.initState();
+    for (final field in _batchFields) {
+      _controllers[field.key] = TextEditingController();
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  List<rust.TagFieldValue> _updates() {
+    final updates = <rust.TagFieldValue>[];
+    for (final field in _batchFields) {
+      if (!_enabled.contains(field.key)) continue;
+      final text = (_controllers[field.key]?.text ?? '').trim();
+      final values = field.multiValue
+          ? text
+                .split(';')
+                .map((value) => value.trim())
+                .where((value) => value.isNotEmpty)
+                .toList()
+          : (text.isEmpty ? <String>[] : <String>[text]);
+      updates.add(rust.TagFieldValue(field: field.key, values: values));
+    }
+    return updates;
+  }
+
+  String? _validate(List<rust.TagFieldValue> updates) {
+    if (_selected.isEmpty) return 'Select at least one track.';
+    if (updates.isEmpty) return 'Choose at least one field to change.';
+    for (final field in _batchFields) {
+      if (!_enabled.contains(field.key) || !field.numeric) continue;
+      final text = (_controllers[field.key]?.text ?? '').trim();
+      if (text.isNotEmpty && int.tryParse(text) == null) {
+        return '${field.label} must be a number.';
+      }
+    }
+    return null;
+  }
+
+  Future<void> _run({required bool dryRun}) async {
+    final updates = _updates();
+    final error = _validate(updates);
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+    if (!dryRun) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('Apply to ${_selected.length} tracks?'),
+          content: Text(
+            'Only these fields will be written: '
+            '${updates.map((update) => update.field).join(", ")}.\n\n'
+            'Every file gets an independent verified transaction and a backup.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Apply'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+
+    setState(() {
+      _working = true;
+      _progress = dryRun ? 'Previewing changes…' : 'Writing tags safely…';
+    });
+    try {
+      final repository = await ref.read(libraryRepositoryProvider.future);
+      final location = await ref.read(libraryLocationProvider.future);
+      final available =
+          ref.read(songsProvider(_batchQuery)).value?.items ??
+          const <rust.SongRow>[];
+      final report = await repository.batchEdit(
+        rust.BatchEditRequest(
+          paths: _selected
+              .map(
+                (id) =>
+                    available.where((song) => song.id == id).firstOrNull?.path,
+              )
+              .whereType<String>()
+              .toList(),
+          updates: updates,
+          artwork: const [],
+          createBackup: !dryRun,
+          backupDir: dryRun ? null : location.backupDir,
+          dryRun: dryRun,
+        ),
+      );
+
+      if (!dryRun) {
+        for (final item in report.items.where((item) => item.success)) {
+          try {
+            repository.recordEdit(
+              filePath: item.path,
+              transactionId: item.transactionId!,
+              afterSha256: item.sha256!,
+              fieldsJson: jsonEncode([
+                for (final diff in item.diffs)
+                  {
+                    'field': diff.field,
+                    'before': diff.before,
+                    'after': diff.after,
+                  },
+              ]),
+              backupPath: item.backupPath,
+            );
+          } catch (_) {
+            // A successful write must not be turned into a failure by history.
+          }
+        }
+        final succeeded = report.items
+            .where((item) => item.success)
+            .map((item) => item.path)
+            .toList();
+        if (succeeded.isNotEmpty) {
+          await repository.importFiles(succeeded);
+          ref.read(libraryRevisionProvider.notifier).bump();
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _working = false;
+        _progress = '';
+      });
+      await showDialog<void>(
+        context: context,
+        builder: (context) => _BatchReportDialog(report: report),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Batch operation failed: $error')));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _working = false;
+          _progress = '';
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final songs = ref.watch(songsProvider(_batchQuery));
+    final available = songs.value?.items ?? const <rust.SongRow>[];
+    _selected.removeWhere(
+      (id) => available.isNotEmpty && !available.any((song) => song.id == id),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PageHeader(
+        PageHeader(
           eyebrow: 'Tools',
           title: 'Batch Edit',
-          subtitle:
-              'Change many files at once without ever overwriting fields you '
-              'did not select.',
+          subtitle: 'Change many files at once without touching fields you did not select.',
+          actions: [
+            OutlinedButton.icon(
+              onPressed: _working ? null : () => _run(dryRun: true),
+              icon: const Icon(Icons.visibility_outlined),
+              label: const Text('Preview'),
+            ),
+            const SizedBox(width: 8),
+            FilledButton.icon(
+              onPressed: _working ? null : () => _run(dryRun: false),
+              icon: const Icon(Icons.playlist_add_check),
+              label: const Text('Apply'),
+            ),
+          ],
         ),
+        if (_working)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(28, 0, 28, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LinearProgressIndicator(borderRadius: BorderRadius.circular(8)),
+                const SizedBox(height: 6),
+                Text(_progress, style: theme.textTheme.bodySmall),
+              ],
+            ),
+          ),
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(28, 0, 28, 40),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(22),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        theme.colorScheme.primaryContainer.withValues(
-                          alpha: 0.65,
-                        ),
-                        theme.colorScheme.tertiaryContainer.withValues(
-                          alpha: 0.35,
-                        ),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                _StepCard(
+                  step: '01',
+                  title: 'Select tracks',
+                  subtitle:
+                      '${_selected.length} of ${available.length} tracks selected · '
+                      'up to 500 shown',
+                  trailing: Wrap(
+                    spacing: 8,
                     children: [
-                      Icon(
-                        Icons.playlist_add_check_rounded,
-                        color: theme.colorScheme.onPrimaryContainer,
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Batch tools land in Phase 4',
-                              style: theme.textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'The safe-write transaction pipeline already exists '
-                              'and can be verified from Settings. Selection, field '
-                              'set operations and previews are next.',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onPrimaryContainer,
-                                height: 1.5,
+                      TextButton(
+                        onPressed: available.isEmpty
+                            ? null
+                            : () => setState(
+                                () => _selected.addAll(
+                                  available.map((song) => song.id),
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
+                        child: const Text('Select all'),
+                      ),
+                      TextButton(
+                        onPressed: _selected.isEmpty
+                            ? null
+                            : () => setState(_selected.clear),
+                        child: const Text('Clear'),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 22),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final wide = constraints.maxWidth >= 780;
-                    final width = wide
-                        ? (constraints.maxWidth - 24) / 3
-                        : constraints.maxWidth;
-                    return Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: [
-                        SizedBox(
-                          width: width,
-                          child: const _BatchStep(
-                            number: '01',
-                            title: 'Select tracks',
-                            body:
-                                'Multi-select from the library, or add files and '
-                                'folders. Every selection is explicit.',
-                          ),
-                        ),
-                        SizedBox(
-                          width: width,
-                          child: const _BatchStep(
-                            number: '02',
-                            title: 'Choose fields',
-                            body:
-                                'Set, clear, replace or number only the fields you '
-                                'pick. Untouched tags stay untouched.',
-                          ),
-                        ),
-                        SizedBox(
-                          width: width,
-                          child: const _BatchStep(
-                            number: '03',
-                            title: 'Preview & write',
-                            body:
-                                'Review a per-file diff, resolve conflicts, then '
-                                'run verified writes with rollback history.',
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 26),
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest.withValues(
-                      alpha: 0.28,
+                  child: SizedBox(
+                    height: 280,
+                    child: songs.when(
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                      error: (error, _) =>
+                          Center(child: Text('Could not load tracks: $error')),
+                      data: (page) {
+                        if (page.items.isEmpty) {
+                          return const Center(
+                            child: Text('Import music before batch editing.'),
+                          );
+                        }
+                        return ListView.builder(
+                          itemCount: page.items.length,
+                          itemBuilder: (context, index) {
+                            final song = page.items[index];
+                            return CheckboxListTile(
+                              dense: true,
+                              value: _selected.contains(song.id),
+                              onChanged: (value) {
+                                setState(() {
+                                  if (value ?? false) {
+                                    _selected.add(song.id);
+                                  } else {
+                                    _selected.remove(song.id);
+                                  }
+                                });
+                              },
+                              title: Text(
+                                songDisplayTitle(song),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: Text(
+                                [
+                                  song.artist,
+                                  song.album,
+                                  song.formatId.toUpperCase(),
+                                ].whereType<String>().join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            );
+                          },
+                        );
+                      },
                     ),
-                    borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Safety rules already in the engine',
-                        style: theme.textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: 12),
-                      for (final rule in const [
-                        'Original file hash is recorded before any write.',
-                        'A same-directory rollback copy is kept during the swap.',
-                        'The temp file is parsed again before it replaces the original.',
-                        'External modification aborts the write with E_CONFLICT.',
-                        'Post-write checksum mismatch restores the rollback copy.',
-                      ])
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(
-                                Icons.check_circle_outline_rounded,
-                                size: 17,
-                                color: theme.colorScheme.primary,
-                              ),
-                              const SizedBox(width: 9),
-                              Expanded(
-                                child: Text(
-                                  rule,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                    height: 1.45,
+                ),
+                const SizedBox(height: 16),
+                _StepCard(
+                  step: '02',
+                  title: 'Choose fields',
+                  subtitle: 'Only checked fields are sent. Leave a checked field empty to clear it.',
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns = constraints.maxWidth >= 760 ? 2 : 1;
+                      final width =
+                          (constraints.maxWidth - (columns - 1) * 12) / columns;
+                      return Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          for (final field in _batchFields)
+                            SizedBox(
+                              width: width,
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Checkbox(
+                                    value: _enabled.contains(field.key),
+                                    onChanged: (value) {
+                                      setState(() {
+                                        if (value ?? false) {
+                                          _enabled.add(field.key);
+                                        } else {
+                                          _enabled.remove(field.key);
+                                        }
+                                      });
+                                    },
                                   ),
-                                ),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _controllers[field.key],
+                                      enabled: _enabled.contains(field.key),
+                                      keyboardType: field.numeric
+                                          ? TextInputType.number
+                                          : TextInputType.text,
+                                      decoration: InputDecoration(
+                                        labelText: field.label,
+                                        hintText: field.multiValue
+                                            ? 'Use ; between values'
+                                            : null,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _StepCard(
+                  step: '03',
+                  title: 'Preview, then write',
+                  subtitle:
+                      'Preview performs a dry run through the Rust previewer and '
+                      'changes nothing. Apply writes each file in its own verified '
+                      'transaction with a backup, then refreshes the index.',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.verified_user_outlined,
+                        color: theme.colorScheme.primary,
+                      ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Text(
+                          'Conflicts and per-file failures are reported without '
+                          'stopping the remaining tracks. Unselected fields and '
+                          'unknown frames are preserved.',
                         ),
+                      ),
                     ],
                   ),
                 ),
@@ -177,54 +430,146 @@ class BatchPage extends StatelessWidget {
   }
 }
 
-class _BatchStep extends StatelessWidget {
-  const _BatchStep({
-    required this.number,
+class _StepCard extends StatelessWidget {
+  const _StepCard({
+    required this.step,
     required this.title,
-    required this.body,
+    required this.subtitle,
+    required this.child,
+    this.trailing,
   });
 
-  final String number;
+  final String step;
   final String title;
-  final String body;
+  final String subtitle;
+  final Widget child;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(
-          alpha: 0.26,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.35),
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  radius: 17,
+                  backgroundColor: theme.colorScheme.primaryContainer,
+                  child: Text(
+                    step,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        subtitle,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                ?trailing,
+              ],
+            ),
+            const SizedBox(height: 16),
+            child,
+          ],
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            number,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1,
+    );
+  }
+}
+
+class _BatchReportDialog extends StatelessWidget {
+  const _BatchReportDialog({required this.report});
+
+  final rust.BatchEditReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: Text(report.dryRun ? 'Preview complete' : 'Batch edit complete'),
+      content: SizedBox(
+        width: 640,
+        height: 440,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${report.succeeded} succeeded · ${report.failed} failed · '
+              '${report.requested} requested',
+              style: theme.textTheme.titleSmall,
             ),
-          ),
-          const SizedBox(height: 10),
-          Text(title, style: theme.textTheme.titleSmall),
-          const SizedBox(height: 6),
-          Text(
-            body,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              height: 1.5,
+            const SizedBox(height: 12),
+            Expanded(
+              child: ListView.separated(
+                itemCount: report.items.length,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (context, index) {
+                  final item = report.items[index];
+                  return ListTile(
+                    dense: true,
+                    leading: Icon(
+                      item.success ? Icons.check_circle : Icons.error,
+                      color: item.success
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.error,
+                    ),
+                    title: Text(
+                      item.path.split(RegExp(r'[\\/]')).last,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      item.success
+                          ? (item.diffs.isEmpty
+                                ? 'No field changes'
+                                : item.diffs
+                                      .map(
+                                        (diff) =>
+                                            '${diff.field}: '
+                                            '${diff.before.isEmpty ? "—" : diff.before} → '
+                                            '${diff.after.isEmpty ? "clear" : diff.after}',
+                                      )
+                                      .join(' · '))
+                          : (item.error ?? 'Failed'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Close'),
+        ),
+      ],
     );
   }
 }

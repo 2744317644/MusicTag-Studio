@@ -3,6 +3,7 @@
 //! The probe is format-agnostic; write support is deliberately limited to the
 //! formats covered by the Phase 2 test matrix.
 
+pub mod batch;
 pub mod write;
 
 use std::fs;

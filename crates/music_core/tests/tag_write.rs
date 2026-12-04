@@ -11,8 +11,10 @@ use lofty::config::WriteOptions;
 use lofty::file::{AudioFile, TaggedFileExt};
 use lofty::probe::Probe;
 use lofty::tag::{Accessor, ItemKey, ItemValue, Tag, TagItem, TagType};
-use music_core::api::{ArtworkEdit, TagEditRequest, TagFieldValue};
+use music_core::api::{ArtworkEdit, BatchEditRequest, TagEditRequest, TagFieldValue};
 use music_core::error::CoreError;
+use music_core::library::history::{list_history, record_edit, undo_edit};
+use music_core::metadata::batch::batch_edit;
 use music_core::metadata::write::edit_tags;
 use music_core::transaction;
 use tempfile::TempDir;
@@ -493,4 +495,72 @@ fn request_for(fixture: &Fixture) -> TagEditRequest {
         create_backup: false,
         backup_dir: None,
     }
+}
+
+#[test]
+fn batch_preview_apply_and_history_undo_are_real() {
+    let first = Fixture::new("silence.mp3");
+    let second = Fixture::new("silence.mp3");
+    let tmp = tempfile::tempdir().expect("temp");
+    let backup_dir = tmp.path().join("backups");
+    let db_path = tmp.path().join("library.sqlite3");
+
+    let updates = vec![field("title", "Batch Title"), field("genre", "Electronic")];
+    let preview = batch_edit(&BatchEditRequest {
+        paths: vec![first.path_string(), second.path_string()],
+        updates: updates.clone(),
+        artwork: Vec::new(),
+        create_backup: false,
+        backup_dir: None,
+        dry_run: true,
+    });
+    assert_eq!(preview.succeeded, 2);
+    assert_eq!(preview.failed, 0);
+    assert!(preview
+        .items
+        .iter()
+        .flat_map(|item| item.diffs.iter())
+        .any(|diff| diff.field == "title" && diff.after == "Batch Title"));
+    let untouched = music_core::metadata::read_probe(&first.path).unwrap();
+    assert_ne!(untouched.title.as_deref(), Some("Batch Title"));
+
+    let applied = batch_edit(&BatchEditRequest {
+        paths: vec![first.path_string(), second.path_string()],
+        updates,
+        artwork: Vec::new(),
+        create_backup: true,
+        backup_dir: Some(backup_dir.to_string_lossy().to_string()),
+        dry_run: false,
+    });
+    assert_eq!(applied.succeeded, 2);
+    assert_eq!(applied.failed, 0);
+    let item = &applied.items[0];
+    assert_eq!(
+        music_core::metadata::read_probe(Path::new(&item.path))
+            .unwrap()
+            .title
+            .as_deref(),
+        Some("Batch Title")
+    );
+
+    let history_id = record_edit(
+        &db_path,
+        &item.path,
+        item.transaction_id.as_deref().unwrap(),
+        item.sha256.as_deref().unwrap(),
+        r#"[{"field":"title","before":"","after":"Batch Title"}]"#,
+        item.backup_path.as_deref(),
+    )
+    .expect("record history");
+    let rows = list_history(&db_path, Some(&item.path), 10).expect("list history");
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].id, history_id);
+    assert_eq!(rows[0].status, "applied");
+
+    let undone = undo_edit(&db_path, history_id).expect("undo");
+    assert_eq!(undone.path, item.path);
+    let restored = music_core::metadata::read_probe(Path::new(&item.path)).unwrap();
+    assert_eq!(restored.title.as_deref(), untouched.title.as_deref());
+    let rows = list_history(&db_path, Some(&item.path), 10).unwrap();
+    assert_eq!(rows[0].status, "undone");
 }

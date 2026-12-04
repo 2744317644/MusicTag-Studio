@@ -147,6 +147,35 @@ pub fn read_artwork(path: &Path, index: u32) -> CoreResult<Vec<u8>> {
     Ok(picture.data().to_vec())
 }
 
+/// Compute the field-level diff a write would produce, without touching the file.
+/// Used by the batch preview and by the editor's "show changes" step.
+pub fn preview_updates(path: &Path, updates: &[TagFieldValue]) -> CoreResult<Vec<TagDiff>> {
+    let probe = read_probe(path)?;
+    let mut diffs = Vec::new();
+
+    for update in updates {
+        let field = normalize_field(&update.field);
+        if !is_supported_field(&field) {
+            return Err(CoreError::InvalidArgument(format!(
+                "field `{field}` is not writable; supported fields: {}",
+                supported_fields().join(", ")
+            )));
+        }
+        let before = probe_field(&probe, &field).unwrap_or_default();
+        let after =
+            expected_probe_value(&field, &cleaned_values(&update.values))?.unwrap_or_default();
+        if before != after {
+            diffs.push(TagDiff {
+                field,
+                before,
+                after,
+            });
+        }
+    }
+
+    Ok(diffs)
+}
+
 fn validate_request(request: &TagEditRequest) -> CoreResult<()> {
     if request.updates.is_empty() && request.artwork.is_empty() {
         return Err(CoreError::InvalidArgument(

@@ -7,10 +7,15 @@ import '../src/rust/api.dart' as rust;
 
 /// On-device location of the library database and its artwork cache.
 class LibraryLocation {
-  const LibraryLocation({required this.dbPath, required this.artworkDir});
+  const LibraryLocation({
+    required this.dbPath,
+    required this.artworkDir,
+    required this.backupDir,
+  });
 
   final String dbPath;
   final String artworkDir;
+  final String backupDir;
 }
 
 /// Abstraction so widget tests can run without the Rust runtime.
@@ -45,6 +50,22 @@ abstract interface class LibraryRepository {
   bool setFavorite(int fileId, bool favorite);
 
   bool removeFolder(int folderId);
+
+  rust.SongRow? song(int fileId);
+
+  Future<rust.BatchEditReport> batchEdit(rust.BatchEditRequest request);
+
+  int recordEdit({
+    required String filePath,
+    required String transactionId,
+    required String afterSha256,
+    required String fieldsJson,
+    String? backupPath,
+  });
+
+  List<rust.EditHistoryEntry> editHistory({String? filePath, int limit = 50});
+
+  rust.HistoryUndoOutcome undoEdit(int historyId);
 }
 
 class RustLibraryRepository implements LibraryRepository {
@@ -123,6 +144,47 @@ class RustLibraryRepository implements LibraryRepository {
   @override
   bool removeFolder(int folderId) =>
       rust.libraryRemoveFolder(dbPath: location.dbPath, folderId: folderId);
+
+  @override
+  rust.SongRow? song(int fileId) =>
+      rust.librarySong(dbPath: location.dbPath, fileId: fileId);
+
+  @override
+  Future<rust.BatchEditReport> batchEdit(rust.BatchEditRequest request) =>
+      rust.batchEdit(request: request);
+
+  @override
+  int recordEdit({
+    required String filePath,
+    required String transactionId,
+    required String afterSha256,
+    required String fieldsJson,
+    String? backupPath,
+  }) {
+    return rust
+        .libraryRecordEdit(
+          dbPath: location.dbPath,
+          filePath: filePath,
+          transactionId: transactionId,
+          afterSha256: afterSha256,
+          fieldsJson: fieldsJson,
+          backupPath: backupPath,
+        )
+        .toInt();
+  }
+
+  @override
+  List<rust.EditHistoryEntry> editHistory({String? filePath, int limit = 50}) {
+    return rust.libraryEditHistory(
+      dbPath: location.dbPath,
+      filePath: filePath,
+      limit: limit,
+    );
+  }
+
+  @override
+  rust.HistoryUndoOutcome undoEdit(int historyId) =>
+      rust.libraryUndoEdit(dbPath: location.dbPath, historyId: historyId);
 }
 
 final libraryLocationProvider = FutureProvider<LibraryLocation>((ref) async {
@@ -131,6 +193,8 @@ final libraryLocationProvider = FutureProvider<LibraryLocation>((ref) async {
   return LibraryLocation(
     dbPath: '$root${Platform.pathSeparator}music_library.sqlite3',
     artworkDir: '$root${Platform.pathSeparator}artwork',
+    backupDir:
+        '$root${Platform.pathSeparator}history${Platform.pathSeparator}backups',
   );
 });
 

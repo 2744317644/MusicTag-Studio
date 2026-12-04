@@ -42,10 +42,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AudioProbe dco_decode_audio_probe(dynamic raw);
 
   @protected
+  BatchEditItem dco_decode_batch_edit_item(dynamic raw);
+
+  @protected
+  BatchEditReport dco_decode_batch_edit_report(dynamic raw);
+
+  @protected
+  BatchEditRequest dco_decode_batch_edit_request(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  BatchEditRequest dco_decode_box_autoadd_batch_edit_request(dynamic raw);
+
+  @protected
   bool dco_decode_box_autoadd_bool(dynamic raw);
+
+  @protected
+  SongRow dco_decode_box_autoadd_song_row(dynamic raw);
 
   @protected
   TagEditRequest dco_decode_box_autoadd_tag_edit_request(dynamic raw);
@@ -63,6 +78,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CoreInfo dco_decode_core_info(dynamic raw);
 
   @protected
+  EditHistoryEntry dco_decode_edit_history_entry(dynamic raw);
+
+  @protected
   FileSnapshotInfo dco_decode_file_snapshot_info(dynamic raw);
 
   @protected
@@ -75,7 +93,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GenreRow dco_decode_genre_row(dynamic raw);
 
   @protected
+  HistoryUndoOutcome dco_decode_history_undo_outcome(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
   LibraryScanReport dco_decode_library_scan_report(dynamic raw);
@@ -97,6 +121,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ArtworkInfo> dco_decode_list_artwork_info(dynamic raw);
+
+  @protected
+  List<BatchEditItem> dco_decode_list_batch_edit_item(dynamic raw);
+
+  @protected
+  List<EditHistoryEntry> dco_decode_list_edit_history_entry(dynamic raw);
 
   @protected
   List<FolderRow> dco_decode_list_folder_row(dynamic raw);
@@ -130,6 +160,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
+
+  @protected
+  SongRow? dco_decode_opt_box_autoadd_song_row(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
@@ -198,10 +231,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AudioProbe sse_decode_audio_probe(SseDeserializer deserializer);
 
   @protected
+  BatchEditItem sse_decode_batch_edit_item(SseDeserializer deserializer);
+
+  @protected
+  BatchEditReport sse_decode_batch_edit_report(SseDeserializer deserializer);
+
+  @protected
+  BatchEditRequest sse_decode_batch_edit_request(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  BatchEditRequest sse_decode_box_autoadd_batch_edit_request(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  SongRow sse_decode_box_autoadd_song_row(SseDeserializer deserializer);
 
   @protected
   TagEditRequest sse_decode_box_autoadd_tag_edit_request(
@@ -221,6 +271,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CoreInfo sse_decode_core_info(SseDeserializer deserializer);
 
   @protected
+  EditHistoryEntry sse_decode_edit_history_entry(SseDeserializer deserializer);
+
+  @protected
   FileSnapshotInfo sse_decode_file_snapshot_info(SseDeserializer deserializer);
 
   @protected
@@ -233,7 +286,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GenreRow sse_decode_genre_row(SseDeserializer deserializer);
 
   @protected
+  HistoryUndoOutcome sse_decode_history_undo_outcome(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
   LibraryScanReport sse_decode_library_scan_report(
@@ -257,6 +318,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ArtworkInfo> sse_decode_list_artwork_info(SseDeserializer deserializer);
+
+  @protected
+  List<BatchEditItem> sse_decode_list_batch_edit_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<EditHistoryEntry> sse_decode_list_edit_history_entry(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<FolderRow> sse_decode_list_folder_row(SseDeserializer deserializer);
@@ -294,6 +365,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  SongRow? sse_decode_opt_box_autoadd_song_row(SseDeserializer deserializer);
 
   @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
@@ -362,10 +436,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_audio_probe(AudioProbe self, SseSerializer serializer);
 
   @protected
+  void sse_encode_batch_edit_item(BatchEditItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_batch_edit_report(
+    BatchEditReport self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_batch_edit_request(
+    BatchEditRequest self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_batch_edit_request(
+    BatchEditRequest self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_song_row(SongRow self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tag_edit_request(
@@ -386,6 +484,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_core_info(CoreInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_edit_history_entry(
+    EditHistoryEntry self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_file_snapshot_info(
     FileSnapshotInfo self,
     SseSerializer serializer,
@@ -401,7 +505,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_genre_row(GenreRow self, SseSerializer serializer);
 
   @protected
+  void sse_encode_history_undo_outcome(
+    HistoryUndoOutcome self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
   void sse_encode_library_scan_report(
@@ -433,6 +546,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_artwork_info(
     List<ArtworkInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_batch_edit_item(
+    List<BatchEditItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_edit_history_entry(
+    List<EditHistoryEntry> self,
     SseSerializer serializer,
   );
 
@@ -483,6 +608,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_song_row(
+    SongRow? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);

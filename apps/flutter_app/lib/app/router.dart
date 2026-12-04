@@ -6,6 +6,7 @@ import '../features/library/collection_pages.dart';
 import '../features/library/library_page.dart';
 import '../features/search/search_page.dart';
 import '../features/settings/settings_page.dart';
+import '../features/tag_editor/tag_editor_page.dart';
 import 'shell.dart';
 
 GoRouter createAppRouter({String initialLocation = '/home'}) {
@@ -54,6 +55,12 @@ GoRouter createAppRouter({String initialLocation = '/home'}) {
           GoRoute(
             path: '/favorites',
             builder: (context, state) => const FavoritesPage(),
+          ),
+          GoRoute(
+            path: '/editor/:fileId',
+            builder: (context, state) => TagEditorPage(
+              fileId: int.tryParse(state.pathParameters['fileId'] ?? '') ?? 0,
+            ),
           ),
           GoRoute(
             path: '/batch',

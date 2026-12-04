@@ -163,6 +163,56 @@ pub struct TagEditResult {
 }
 
 #[derive(Debug, Clone)]
+pub struct BatchEditRequest {
+    pub paths: Vec<String>,
+    pub updates: Vec<TagFieldValue>,
+    pub artwork: Vec<ArtworkEdit>,
+    pub create_backup: bool,
+    pub backup_dir: Option<String>,
+    /// When true nothing is written; the report only contains preview diffs.
+    pub dry_run: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct BatchEditItem {
+    pub path: String,
+    pub success: bool,
+    pub error: Option<String>,
+    pub diffs: Vec<TagDiff>,
+    pub transaction_id: Option<String>,
+    pub sha256: Option<String>,
+    pub backup_path: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct BatchEditReport {
+    pub dry_run: bool,
+    pub requested: u32,
+    pub succeeded: u32,
+    pub failed: u32,
+    pub items: Vec<BatchEditItem>,
+}
+
+#[derive(Debug, Clone)]
+pub struct EditHistoryEntry {
+    pub id: i64,
+    pub file_path: String,
+    pub transaction_id: String,
+    pub fields_json: String,
+    pub backup_path: Option<String>,
+    pub after_sha256: Option<String>,
+    pub status: String,
+    pub created_at: u64,
+}
+
+#[derive(Debug, Clone)]
+pub struct HistoryUndoOutcome {
+    pub path: String,
+    pub sha256: String,
+    pub bytes_written: u64,
+}
+
+#[derive(Debug, Clone)]
 pub struct LibraryScanReport {
     pub root_path: String,
     pub scanned: u32,
@@ -572,8 +622,74 @@ pub fn library_set_favorite(db_path: String, file_id: i32, favorite: bool) -> Re
 }
 
 #[flutter_rust_bridge::frb(sync)]
+pub fn library_song(db_path: String, file_id: i32) -> Result<Option<SongRow>, String> {
+    crate::library::song(Path::new(&db_path), file_id)
+        .map(|row| row.map(song_to_dto))
+        .map_err(|error| error.to_api_string())
+}
+
+#[flutter_rust_bridge::frb(sync)]
 pub fn library_remove_folder(db_path: String, folder_id: i32) -> Result<bool, String> {
     crate::library::remove_folder(Path::new(&db_path), folder_id)
+        .map_err(|error| error.to_api_string())
+}
+
+pub async fn batch_edit(request: BatchEditRequest) -> Result<BatchEditReport, String> {
+    Ok(crate::metadata::batch::batch_edit(&request))
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn library_record_edit(
+    db_path: String,
+    file_path: String,
+    transaction_id: String,
+    after_sha256: String,
+    fields_json: String,
+    backup_path: Option<String>,
+) -> Result<i64, String> {
+    crate::library::record_edit(
+        Path::new(&db_path),
+        &file_path,
+        &transaction_id,
+        &after_sha256,
+        &fields_json,
+        backup_path.as_deref(),
+    )
+    .map_err(|error| error.to_api_string())
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn library_edit_history(
+    db_path: String,
+    file_path: Option<String>,
+    limit: u32,
+) -> Result<Vec<EditHistoryEntry>, String> {
+    crate::library::list_history(Path::new(&db_path), file_path.as_deref(), limit)
+        .map(|rows| {
+            rows.into_iter()
+                .map(|row| EditHistoryEntry {
+                    id: row.id,
+                    file_path: row.file_path,
+                    transaction_id: row.transaction_id,
+                    fields_json: row.fields_json,
+                    backup_path: row.backup_path,
+                    after_sha256: row.after_sha256,
+                    status: row.status,
+                    created_at: row.created_at,
+                })
+                .collect()
+        })
+        .map_err(|error| error.to_api_string())
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn library_undo_edit(db_path: String, history_id: i64) -> Result<HistoryUndoOutcome, String> {
+    crate::library::undo_edit(Path::new(&db_path), history_id)
+        .map(|result| HistoryUndoOutcome {
+            path: result.path,
+            sha256: result.sha256,
+            bytes_written: result.bytes_written,
+        })
         .map_err(|error| error.to_api_string())
 }
 

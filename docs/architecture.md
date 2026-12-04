@@ -95,6 +95,15 @@ MP3 / FLAC / M4A / OGG / OPUS / WAV / APE / AAC 均可读取；Phase 2 写入仅
 
 平台没有原子 rename 时，同目录回滚副本 + 写后校验作为回退；任何中间失败都不留下半写文件。
 
+### 4.1 批量编辑、编辑器与历史（Phase 4）
+
+- 编辑器只提交与磁盘不同的字段；保存前展示 diff，保存时把当前 SHA-256 作为 `expected`。
+- 批量编辑使用同一 `edit_tags`：dry-run 只调用 `preview_updates` 计算 diff，不写临时文件；
+  应用时逐文件独立事务，失败不影响后续文件，报告聚合成功/失败与 diff。
+- `edit_history` 记录事务号、后置 SHA-256、字段 JSON、备份路径；回滚要求当前哈希与后置哈希
+  一致，否则 `E_CONFLICT`，然后调用事务层从备份恢复并重新索引。
+- UI 的撤销/重做是编辑器内草稿级操作；历史回滚是写入后、跨会话的磁盘级操作，两者不混淆。
+
 ## 5. 平台文件访问
 
 Dart `PlatformFileAccess` 统一选择器，返回 `PickedAudioFile{uri, name, path?, sizeBytes}`：
@@ -112,8 +121,9 @@ SQLite 由 Rust `rusqlite`（bundled）管理，与音乐文件分离，可随�
 - `folders`：已扫描根目录与最后扫描时间。
 - `music_files`：路径/格式/大小/mtime、标签快照、专辑外键、封面缓存路径、收藏。
 - `albums`、`artists`、`genres` + `file_artists` / `file_genres` 多值关联。
-- `favorites`、`scan_history`；`edit_history`、`batch_jobs`、`online_cache`、`app_settings`
-  表已建立，业务写入留给后续 Phase。
+- `favorites`、`scan_history`、`edit_history`（Phase 4 使用，schema v2 含 `after_sha256` /
+  `status` / `undone_at`）；`batch_jobs`、`online_cache`、`app_settings` 表已建立，
+  业务写入留给后续 Phase。
 - `PRAGMA user_version` 迁移；`foreign_keys=ON`、WAL、busy_timeout。
 
 扫描语义：递归跳过隐藏目录/`@eaDir` 等系统目录；按 size + mtime 增量跳过；
@@ -150,7 +160,7 @@ Provider Adapter：`MetadataProvider` 接口 + MusicBrainz / Cover Art Archive �
 | 1 ✅ | 工程、FFI、主题、导航、文件选择、读取/事务验证 | Windows 构建 + 真实集成测试 |
 | 2 ✅ | MP3/FLAC/M4A 标签写入、封面读写、格式矩阵测试 | 24 Rust + 6 Windows FFI 测试，真实文件改后重读一致 |
 | 3 ✅ | 导入、扫描、SQLite 索引、聚合、搜索 | 27 Rust + 7 Windows FFI 测试；真实样本建库并检索 |
-| 4 | 单曲/批量编辑、封面、预览、历史 | 安全完成真实编辑 |
+| 4 ✅ | 单曲/批量编辑、封面、dry-run 预览、历史回滚 | 28 Rust（12 写入）+ 8 Windows FFI + 16 Widget；真实编辑/回滚 |
 | 5 | MusicBrainz / Cover Art Archive、匹配、缓存 | 断网不影响核心 |
 | 6 | 文件名↔标签、批量重命名、规范化 | 预览 + 冲突策略 |
 | 7 | 三端文件访问、权限失效、后台恢复、长任务 | 三端实机验证 |

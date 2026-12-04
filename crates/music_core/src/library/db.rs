@@ -8,7 +8,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::error::{CoreError, CoreResult};
 
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 2;
 
 /// Open (or create) the library database and apply pending migrations.
 pub fn open_database(db_path: &Path) -> CoreResult<Connection> {
@@ -36,11 +36,22 @@ fn migrate(connection: &Connection) -> CoreResult<()> {
 
     if version < 1 {
         connection.execute_batch(SCHEMA_V1)?;
-        connection.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        connection.pragma_update(None, "user_version", 1)?;
+    }
+
+    if version < 2 {
+        connection.execute_batch(SCHEMA_V2)?;
+        connection.pragma_update(None, "user_version", 2)?;
     }
 
     Ok(())
 }
+
+const SCHEMA_V2: &str = r#"
+ALTER TABLE edit_history ADD COLUMN after_sha256 TEXT;
+ALTER TABLE edit_history ADD COLUMN status TEXT NOT NULL DEFAULT 'applied';
+ALTER TABLE edit_history ADD COLUMN undone_at INTEGER;
+"#;
 
 const SCHEMA_V1: &str = r#"
 CREATE TABLE IF NOT EXISTS folders (

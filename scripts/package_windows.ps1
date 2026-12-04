@@ -6,6 +6,16 @@ param(
 
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
+# Flutter is installed outside PATH on this machine; make the script portable.
+if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) {
+    $candidates = @($env:FLUTTER_ROOT, "E:\App\flutter", "$env:LOCALAPPDATA\flutter")
+    foreach ($candidate in $candidates) {
+        if ($candidate -and (Test-Path (Join-Path $candidate "bin\flutter.bat"))) {
+            $env:Path = (Join-Path $candidate "bin") + ";" + $env:Path
+            break
+        }
+    }
+}
 $app = Join-Path $root "apps\flutter_app"
 $release = Join-Path $app "build\windows\x64\runner\Release"
 $stage = Join-Path $root "dist\MusicTagStudio-$Version-windows-x64"

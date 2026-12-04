@@ -35,6 +35,16 @@ class FakeCoreEngine implements CoreEngine {
   }
 
   @override
+  Future<rust.FileSnapshotInfo> inspectFile(String path) async {
+    return rust.FileSnapshotInfo(
+      path: path,
+      size: BigInt.from(1048576),
+      modifiedUnixMs: BigInt.from(1735689600000),
+      sha256: 'a'.padRight(64, 'a'),
+    );
+  }
+
+  @override
   Future<rust.TagEditResult> saveTagEdit(rust.TagEditRequest request) async {
     throw UnimplementedError('saveTagEdit is not used by this test');
   }
@@ -225,11 +235,68 @@ class FakeLibraryRepository implements LibraryRepository {
 
   @override
   bool removeFolder(int folderId) => true;
+
+  @override
+  rust.SongRow? song(int fileId) {
+    return _songs.where((song) => song.id == fileId).firstOrNull;
+  }
+
+  @override
+  Future<rust.BatchEditReport> batchEdit(rust.BatchEditRequest request) async {
+    final items = [
+      for (final path in request.paths)
+        rust.BatchEditItem(
+          path: path,
+          success: true,
+          diffs: [
+            for (final update in request.updates)
+              rust.TagDiff(
+                field: update.field,
+                before: '',
+                after: update.values.join(', '),
+              ),
+          ],
+          transactionId: request.dryRun ? null : 'fake-tx',
+          sha256: request.dryRun ? null : 'f'.padRight(64, 'f'),
+        ),
+    ];
+    return rust.BatchEditReport(
+      dryRun: request.dryRun,
+      requested: request.paths.length,
+      succeeded: items.length,
+      failed: 0,
+      items: items,
+    );
+  }
+
+  @override
+  int recordEdit({
+    required String filePath,
+    required String transactionId,
+    required String afterSha256,
+    required String fieldsJson,
+    String? backupPath,
+  }) => 1;
+
+  @override
+  List<rust.EditHistoryEntry> editHistory({String? filePath, int limit = 50}) {
+    return const [];
+  }
+
+  @override
+  rust.HistoryUndoOutcome undoEdit(int historyId) {
+    return rust.HistoryUndoOutcome(
+      path: '/fake/song.mp3',
+      sha256: 'f'.padRight(64, 'f'),
+      bytesWritten: BigInt.zero,
+    );
+  }
 }
 
 rust.AudioProbe buildProbe({
   String fileName = 'sample.flac',
   List<String> warnings = const [],
+  bool withArtwork = true,
 }) {
   return rust.AudioProbe(
     path: 'C:\\Music\\$fileName',
@@ -262,13 +329,14 @@ rust.AudioProbe buildProbe({
     compilation: false,
     encoder: 'MusicTag Test',
     artwork: [
-      rust.ArtworkInfo(
-        index: 0,
-        pictureType: 'Front cover',
-        mimeType: 'image/png',
-        description: 'cover',
-        byteLength: BigInt.from(2048),
-      ),
+      if (withArtwork)
+        rust.ArtworkInfo(
+          index: 0,
+          pictureType: 'Front cover',
+          mimeType: 'image/png',
+          description: 'cover',
+          byteLength: BigInt.from(2048),
+        ),
     ],
     extraTags: const [
       rust.TagPair(key: 'Custom', rawKey: 'CUSTOM', value: 'kept'),

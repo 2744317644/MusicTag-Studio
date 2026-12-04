@@ -396,12 +396,12 @@ class _SelectedTrack extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Text(
-          'Tag editing for this track arrives in Phase 4, using the same '
-          'verified write pipeline as the engine.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            height: 1.4,
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => context.push('/editor/${song.id}'),
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('Edit tags'),
           ),
         ),
       ],

@@ -158,6 +158,22 @@ pub fn songs(
     })
 }
 
+pub fn song(db_path: &Path, file_id: i32) -> CoreResult<Option<SongRow>> {
+    let connection = db::open_database(db_path)?;
+    connection
+        .query_row(
+            "SELECT m.id, m.path, m.file_name, m.format_id, m.title, m.artist, m.album,
+                    m.album_artist, m.genre, m.year, m.track_number, m.duration_ms,
+                    m.bitrate_kbps, m.sample_rate_hz, m.artwork_cache_path, m.added_at, m.updated_at,
+                    EXISTS (SELECT 1 FROM favorites f WHERE f.file_id = m.id)
+             FROM music_files m WHERE m.id = ?1",
+            params![file_id],
+            map_song,
+        )
+        .optional()
+        .map_err(Into::into)
+}
+
 fn map_song(row: &rusqlite::Row<'_>) -> rusqlite::Result<SongRow> {
     Ok(SongRow {
         id: row.get::<_, i64>(0)? as i32,

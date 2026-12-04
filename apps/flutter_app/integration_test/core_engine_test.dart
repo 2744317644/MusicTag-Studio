@@ -285,6 +285,82 @@ void main() {
     expect(favorites.items.single.id, song.id);
   });
 
+  test('records a verified edit and reverts it from the real backup', () async {
+    final directory = await Directory.systemTemp.createTemp('musictag_history');
+    final file = File('${directory.path}${Platform.pathSeparator}history.mp3');
+    await File('${sampleDirectory().path}${Platform.pathSeparator}silence.mp3')
+        .copy(file.path);
+    final dbPath = '${directory.path}${Platform.pathSeparator}library.sqlite3';
+    final artworkDir = '${directory.path}${Platform.pathSeparator}artwork';
+    final backupDir = '${directory.path}${Platform.pathSeparator}backups';
+    addTearDown(() async {
+      if (await directory.exists()) {
+        await directory.delete(recursive: true);
+      }
+    });
+
+    await rust.libraryImportFiles(
+      dbPath: dbPath,
+      paths: [file.path],
+      artworkDir: artworkDir,
+    );
+    final indexed = rust.librarySongs(
+      dbPath: dbPath,
+      sort: 'title',
+      favoriteOnly: false,
+      limit: 10,
+      offset: 0,
+    );
+    final song = indexed.items.single;
+    final original = await rust.probeAudioFile(path: file.path);
+    final snapshot = await rust.inspectFile(path: file.path);
+
+    final result = await rust.saveTagEdit(
+      request: rust.TagEditRequest(
+        path: file.path,
+        expectedSha256: snapshot.sha256,
+        updates: [
+          rust.TagFieldValue(field: 'title', values: const ['History Edit']),
+        ],
+        artwork: const [],
+        createBackup: true,
+        backupDir: backupDir,
+      ),
+    );
+    expect(result.verified, isTrue);
+    expect(result.backupPath, isNotNull);
+    expect((await rust.probeAudioFile(path: file.path)).title, 'History Edit');
+
+    final historyId = rust.libraryRecordEdit(
+      dbPath: dbPath,
+      filePath: file.path,
+      transactionId: result.transactionId,
+      afterSha256: result.sha256,
+      fieldsJson: '[{"field":"title"}]',
+      backupPath: result.backupPath,
+    );
+    final history = rust.libraryEditHistory(
+      dbPath: dbPath,
+      filePath: file.path,
+      limit: 10,
+    );
+    expect(history, hasLength(1));
+    expect(history.single.id, historyId);
+
+    final undone = rust.libraryUndoEdit(dbPath: dbPath, historyId: historyId);
+    expect(undone.bytesWritten.toInt(), greaterThan(0));
+    final restored = await rust.probeAudioFile(path: file.path);
+    expect(restored.title, original.title);
+    final state = rust.librarySongs(
+      dbPath: dbPath,
+      sort: 'title',
+      favoriteOnly: false,
+      limit: 10,
+      offset: 0,
+    );
+    expect(state.items.single.id, song.id);
+  });
+
   test('runs the real transactional storage self-test', () {
     final report = rust.runStorageSelfTest();
     expect(report.steps, isNotEmpty);

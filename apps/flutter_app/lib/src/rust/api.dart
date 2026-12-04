@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `scan_report_to_dto`, `snapshot_to_dto`, `song_to_dto`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Static engine information. Synchronous because it only reads compile-time data.
 CoreInfo coreInfo() => RustLib.instance.api.crateApiCoreInfo();
@@ -123,11 +123,51 @@ bool librarySetFavorite({
   favorite: favorite,
 );
 
+SongRow? librarySong({required String dbPath, required int fileId}) =>
+    RustLib.instance.api.crateApiLibrarySong(dbPath: dbPath, fileId: fileId);
+
 bool libraryRemoveFolder({required String dbPath, required int folderId}) =>
     RustLib.instance.api.crateApiLibraryRemoveFolder(
       dbPath: dbPath,
       folderId: folderId,
     );
+
+Future<BatchEditReport> batchEdit({required BatchEditRequest request}) =>
+    RustLib.instance.api.crateApiBatchEdit(request: request);
+
+PlatformInt64 libraryRecordEdit({
+  required String dbPath,
+  required String filePath,
+  required String transactionId,
+  required String afterSha256,
+  required String fieldsJson,
+  String? backupPath,
+}) => RustLib.instance.api.crateApiLibraryRecordEdit(
+  dbPath: dbPath,
+  filePath: filePath,
+  transactionId: transactionId,
+  afterSha256: afterSha256,
+  fieldsJson: fieldsJson,
+  backupPath: backupPath,
+);
+
+List<EditHistoryEntry> libraryEditHistory({
+  required String dbPath,
+  String? filePath,
+  required int limit,
+}) => RustLib.instance.api.crateApiLibraryEditHistory(
+  dbPath: dbPath,
+  filePath: filePath,
+  limit: limit,
+);
+
+HistoryUndoOutcome libraryUndoEdit({
+  required String dbPath,
+  required PlatformInt64 historyId,
+}) => RustLib.instance.api.crateApiLibraryUndoEdit(
+  dbPath: dbPath,
+  historyId: historyId,
+);
 
 class AlbumRow {
   final int id;
@@ -444,6 +484,125 @@ class AudioProbe {
           warnings == other.warnings;
 }
 
+class BatchEditItem {
+  final String path;
+  final bool success;
+  final String? error;
+  final List<TagDiff> diffs;
+  final String? transactionId;
+  final String? sha256;
+  final String? backupPath;
+
+  const BatchEditItem({
+    required this.path,
+    required this.success,
+    this.error,
+    required this.diffs,
+    this.transactionId,
+    this.sha256,
+    this.backupPath,
+  });
+
+  @override
+  int get hashCode =>
+      path.hashCode ^
+      success.hashCode ^
+      error.hashCode ^
+      diffs.hashCode ^
+      transactionId.hashCode ^
+      sha256.hashCode ^
+      backupPath.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BatchEditItem &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          success == other.success &&
+          error == other.error &&
+          diffs == other.diffs &&
+          transactionId == other.transactionId &&
+          sha256 == other.sha256 &&
+          backupPath == other.backupPath;
+}
+
+class BatchEditReport {
+  final bool dryRun;
+  final int requested;
+  final int succeeded;
+  final int failed;
+  final List<BatchEditItem> items;
+
+  const BatchEditReport({
+    required this.dryRun,
+    required this.requested,
+    required this.succeeded,
+    required this.failed,
+    required this.items,
+  });
+
+  @override
+  int get hashCode =>
+      dryRun.hashCode ^
+      requested.hashCode ^
+      succeeded.hashCode ^
+      failed.hashCode ^
+      items.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BatchEditReport &&
+          runtimeType == other.runtimeType &&
+          dryRun == other.dryRun &&
+          requested == other.requested &&
+          succeeded == other.succeeded &&
+          failed == other.failed &&
+          items == other.items;
+}
+
+class BatchEditRequest {
+  final List<String> paths;
+  final List<TagFieldValue> updates;
+  final List<ArtworkEdit> artwork;
+  final bool createBackup;
+  final String? backupDir;
+
+  /// When true nothing is written; the report only contains preview diffs.
+  final bool dryRun;
+
+  const BatchEditRequest({
+    required this.paths,
+    required this.updates,
+    required this.artwork,
+    required this.createBackup,
+    this.backupDir,
+    required this.dryRun,
+  });
+
+  @override
+  int get hashCode =>
+      paths.hashCode ^
+      updates.hashCode ^
+      artwork.hashCode ^
+      createBackup.hashCode ^
+      backupDir.hashCode ^
+      dryRun.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BatchEditRequest &&
+          runtimeType == other.runtimeType &&
+          paths == other.paths &&
+          updates == other.updates &&
+          artwork == other.artwork &&
+          createBackup == other.createBackup &&
+          backupDir == other.backupDir &&
+          dryRun == other.dryRun;
+}
+
 class CoreInfo {
   final String version;
   final String engine;
@@ -481,6 +640,53 @@ class CoreInfo {
           architecture == other.architecture &&
           buildProfile == other.buildProfile &&
           supportedFormats == other.supportedFormats;
+}
+
+class EditHistoryEntry {
+  final PlatformInt64 id;
+  final String filePath;
+  final String transactionId;
+  final String fieldsJson;
+  final String? backupPath;
+  final String? afterSha256;
+  final String status;
+  final BigInt createdAt;
+
+  const EditHistoryEntry({
+    required this.id,
+    required this.filePath,
+    required this.transactionId,
+    required this.fieldsJson,
+    this.backupPath,
+    this.afterSha256,
+    required this.status,
+    required this.createdAt,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      filePath.hashCode ^
+      transactionId.hashCode ^
+      fieldsJson.hashCode ^
+      backupPath.hashCode ^
+      afterSha256.hashCode ^
+      status.hashCode ^
+      createdAt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EditHistoryEntry &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          filePath == other.filePath &&
+          transactionId == other.transactionId &&
+          fieldsJson == other.fieldsJson &&
+          backupPath == other.backupPath &&
+          afterSha256 == other.afterSha256 &&
+          status == other.status &&
+          createdAt == other.createdAt;
 }
 
 class FileSnapshotInfo {
@@ -585,6 +791,30 @@ class GenreRow {
           id == other.id &&
           name == other.name &&
           trackCount == other.trackCount;
+}
+
+class HistoryUndoOutcome {
+  final String path;
+  final String sha256;
+  final BigInt bytesWritten;
+
+  const HistoryUndoOutcome({
+    required this.path,
+    required this.sha256,
+    required this.bytesWritten,
+  });
+
+  @override
+  int get hashCode => path.hashCode ^ sha256.hashCode ^ bytesWritten.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is HistoryUndoOutcome &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          sha256 == other.sha256 &&
+          bytesWritten == other.bytesWritten;
 }
 
 class LibraryScanReport {

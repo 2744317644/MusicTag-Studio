@@ -15,6 +15,9 @@ abstract interface class CoreEngine {
 
   Future<rust.AudioProbe> probe(String path);
 
+  /// Current size/mtime/sha256, used to detect external edits before writing.
+  Future<rust.FileSnapshotInfo> inspectFile(String path);
+
   /// Apply a verified tag/artwork edit. Only fields in [request] are touched.
   Future<rust.TagEditResult> saveTagEdit(rust.TagEditRequest request);
 
@@ -39,6 +42,10 @@ class RustCoreEngine implements CoreEngine {
 
   @override
   Future<rust.AudioProbe> probe(String path) => rust.probeAudioFile(path: path);
+
+  @override
+  Future<rust.FileSnapshotInfo> inspectFile(String path) =>
+      rust.inspectFile(path: path);
 
   @override
   Future<rust.TagEditResult> saveTagEdit(rust.TagEditRequest request) =>
