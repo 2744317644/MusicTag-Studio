@@ -14,7 +14,7 @@
 | 能力 | 状态 |
 | --- | --- |
 | Flutter 三端工程与 Rust workspace | ✅ |
-| flutter_rust_bridge FFI（4 个真实调用） | ✅ Windows 已验证 |
+| flutter_rust_bridge FFI（6 个真实入口） | ✅ Windows 已验证 |
 | Material 3 明暗主题、桌面三栏 / 移动端底部导航 | ✅ |
 | 平台文件选择抽象（file_picker 13） | ✅ Windows 已验证 |
 | Rust 元数据探测（Lofty，8 种格式） | ✅ Windows 已验证 |

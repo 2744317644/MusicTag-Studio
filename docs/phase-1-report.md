@@ -7,7 +7,7 @@
 
 1. **Flutter 工程**：`apps/flutter_app`（Windows / Android / iOS），Material 3，Riverpod 3，go_router 18，`file_picker` 13，Dio / Drift 依赖已就位。
 2. **Rust 核心**：`crates/music_core`，Lofty 0.25.5；实现格式识别（MP3/FLAC/M4A/OGG/OPUS/WAV/APE/AAC）、真实元数据读取（技术属性 + 标准字段 + 原始标签 + 封面 + 警告）。
-3. **FFI**：flutter_rust_bridge 2.13，cargokit 集成；5 个入口（`coreInfo`、`formatCatalog`、`acceptedExtensions`、`probeAudioFile`、`inspectFile`、`runStorageSelfTest`）。
+3. **FFI**：flutter_rust_bridge 2.13，cargokit 集成；6 个入口（`coreInfo`、`formatCatalog`、`acceptedExtensions`、`probeAudioFile`、`inspectFile`、`runStorageSelfTest`）。
 4. **安全事务**：SHA-256 快照、同目录回滚副本、持久备份、临时文件写入 + fsync + 校验、外部修改冲突检测（`E_CONFLICT`）、rename 重试、写后校验与自动恢复。
 5. **UI**：明暗主题 + 主题持久化、桌面三栏 Shell、移动端底部导航、Home / All Songs / 分类占位 / Search / Batch / Settings、真实引擎诊断与存储自检弹窗。
 6. **平台文件访问**：`PlatformFileAccess` 抽象；Windows 已验证选择与读取；Android SAF / iOS Security-Scoped 已留出 URI 边界并明确提示，未伪装为完成。
