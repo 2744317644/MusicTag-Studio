@@ -7,8 +7,8 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `snapshot_to_dto`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `scan_report_to_dto`, `snapshot_to_dto`, `song_to_dto`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Static engine information. Synchronous because it only reads compile-time data.
 CoreInfo coreInfo() => RustLib.instance.api.crateApiCoreInfo();
@@ -46,6 +46,155 @@ Future<Uint8List> readArtwork({required String path, required int index}) =>
 /// user (or CI) can confirm the platform still supports verified replacement.
 StorageSelfTest runStorageSelfTest() =>
     RustLib.instance.api.crateApiRunStorageSelfTest();
+
+/// Scan a folder into the on-disk library index.
+///
+/// The scan is incremental: unchanged files are only touched with a fresh
+/// `last_seen_at`. Missing files under this root are removed from the index.
+Future<LibraryScanReport> libraryScan({
+  required String dbPath,
+  required String rootPath,
+  required String artworkDir,
+  required bool force,
+}) => RustLib.instance.api.crateApiLibraryScan(
+  dbPath: dbPath,
+  rootPath: rootPath,
+  artworkDir: artworkDir,
+  force: force,
+);
+
+/// Import an explicit set of audio files into the library index.
+Future<LibraryScanReport> libraryImportFiles({
+  required String dbPath,
+  required List<String> paths,
+  required String artworkDir,
+}) => RustLib.instance.api.crateApiLibraryImportFiles(
+  dbPath: dbPath,
+  paths: paths,
+  artworkDir: artworkDir,
+);
+
+LibraryStats libraryStats({required String dbPath}) =>
+    RustLib.instance.api.crateApiLibraryStats(dbPath: dbPath);
+
+SongPage librarySongs({
+  required String dbPath,
+  String? search,
+  required String sort,
+  required bool favoriteOnly,
+  required int limit,
+  required int offset,
+}) => RustLib.instance.api.crateApiLibrarySongs(
+  dbPath: dbPath,
+  search: search,
+  sort: sort,
+  favoriteOnly: favoriteOnly,
+  limit: limit,
+  offset: offset,
+);
+
+List<AlbumRow> libraryAlbums({required String dbPath}) =>
+    RustLib.instance.api.crateApiLibraryAlbums(dbPath: dbPath);
+
+List<ArtistRow> libraryArtists({required String dbPath}) =>
+    RustLib.instance.api.crateApiLibraryArtists(dbPath: dbPath);
+
+List<GenreRow> libraryGenres({required String dbPath}) =>
+    RustLib.instance.api.crateApiLibraryGenres(dbPath: dbPath);
+
+List<FolderRow> libraryFolders({required String dbPath}) =>
+    RustLib.instance.api.crateApiLibraryFolders(dbPath: dbPath);
+
+List<SongRow> libraryAlbumTracks({
+  required String dbPath,
+  required int albumId,
+}) => RustLib.instance.api.crateApiLibraryAlbumTracks(
+  dbPath: dbPath,
+  albumId: albumId,
+);
+
+bool librarySetFavorite({
+  required String dbPath,
+  required int fileId,
+  required bool favorite,
+}) => RustLib.instance.api.crateApiLibrarySetFavorite(
+  dbPath: dbPath,
+  fileId: fileId,
+  favorite: favorite,
+);
+
+bool libraryRemoveFolder({required String dbPath, required int folderId}) =>
+    RustLib.instance.api.crateApiLibraryRemoveFolder(
+      dbPath: dbPath,
+      folderId: folderId,
+    );
+
+class AlbumRow {
+  final int id;
+  final String title;
+  final String albumArtist;
+  final int trackCount;
+  final int? year;
+  final String? coverPath;
+
+  const AlbumRow({
+    required this.id,
+    required this.title,
+    required this.albumArtist,
+    required this.trackCount,
+    this.year,
+    this.coverPath,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      title.hashCode ^
+      albumArtist.hashCode ^
+      trackCount.hashCode ^
+      year.hashCode ^
+      coverPath.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AlbumRow &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          title == other.title &&
+          albumArtist == other.albumArtist &&
+          trackCount == other.trackCount &&
+          year == other.year &&
+          coverPath == other.coverPath;
+}
+
+class ArtistRow {
+  final int id;
+  final String name;
+  final int trackCount;
+  final int albumCount;
+
+  const ArtistRow({
+    required this.id,
+    required this.name,
+    required this.trackCount,
+    required this.albumCount,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ name.hashCode ^ trackCount.hashCode ^ albumCount.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ArtistRow &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          trackCount == other.trackCount &&
+          albumCount == other.albumCount;
+}
 
 class ArtworkEdit {
   /// `add`, `replace`, `remove` or `clear`.
@@ -362,6 +511,34 @@ class FileSnapshotInfo {
           sha256 == other.sha256;
 }
 
+class FolderRow {
+  final int id;
+  final String path;
+  final int fileCount;
+  final BigInt? lastScanAt;
+
+  const FolderRow({
+    required this.id,
+    required this.path,
+    required this.fileCount,
+    this.lastScanAt,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ path.hashCode ^ fileCount.hashCode ^ lastScanAt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FolderRow &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          path == other.path &&
+          fileCount == other.fileCount &&
+          lastScanAt == other.lastScanAt;
+}
+
 class FormatInfo {
   final String id;
   final String label;
@@ -386,6 +563,124 @@ class FormatInfo {
           extensions == other.extensions;
 }
 
+class GenreRow {
+  final int id;
+  final String name;
+  final int trackCount;
+
+  const GenreRow({
+    required this.id,
+    required this.name,
+    required this.trackCount,
+  });
+
+  @override
+  int get hashCode => id.hashCode ^ name.hashCode ^ trackCount.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GenreRow &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          trackCount == other.trackCount;
+}
+
+class LibraryScanReport {
+  final String rootPath;
+  final int scanned;
+  final int added;
+  final int updated;
+  final int removed;
+  final int skipped;
+  final int failed;
+  final BigInt durationMs;
+  final List<String> errors;
+
+  const LibraryScanReport({
+    required this.rootPath,
+    required this.scanned,
+    required this.added,
+    required this.updated,
+    required this.removed,
+    required this.skipped,
+    required this.failed,
+    required this.durationMs,
+    required this.errors,
+  });
+
+  @override
+  int get hashCode =>
+      rootPath.hashCode ^
+      scanned.hashCode ^
+      added.hashCode ^
+      updated.hashCode ^
+      removed.hashCode ^
+      skipped.hashCode ^
+      failed.hashCode ^
+      durationMs.hashCode ^
+      errors.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LibraryScanReport &&
+          runtimeType == other.runtimeType &&
+          rootPath == other.rootPath &&
+          scanned == other.scanned &&
+          added == other.added &&
+          updated == other.updated &&
+          removed == other.removed &&
+          skipped == other.skipped &&
+          failed == other.failed &&
+          durationMs == other.durationMs &&
+          errors == other.errors;
+}
+
+class LibraryStats {
+  final int trackCount;
+  final int albumCount;
+  final int artistCount;
+  final int genreCount;
+  final BigInt totalBytes;
+  final int favoriteCount;
+  final BigInt? lastScanAt;
+
+  const LibraryStats({
+    required this.trackCount,
+    required this.albumCount,
+    required this.artistCount,
+    required this.genreCount,
+    required this.totalBytes,
+    required this.favoriteCount,
+    this.lastScanAt,
+  });
+
+  @override
+  int get hashCode =>
+      trackCount.hashCode ^
+      albumCount.hashCode ^
+      artistCount.hashCode ^
+      genreCount.hashCode ^
+      totalBytes.hashCode ^
+      favoriteCount.hashCode ^
+      lastScanAt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LibraryStats &&
+          runtimeType == other.runtimeType &&
+          trackCount == other.trackCount &&
+          albumCount == other.albumCount &&
+          artistCount == other.artistCount &&
+          genreCount == other.genreCount &&
+          totalBytes == other.totalBytes &&
+          favoriteCount == other.favoriteCount &&
+          lastScanAt == other.lastScanAt;
+}
+
 class SelfTestStep {
   final String name;
   final bool passed;
@@ -408,6 +703,111 @@ class SelfTestStep {
           name == other.name &&
           passed == other.passed &&
           detail == other.detail;
+}
+
+class SongPage {
+  final int total;
+  final List<SongRow> items;
+
+  const SongPage({required this.total, required this.items});
+
+  @override
+  int get hashCode => total.hashCode ^ items.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SongPage &&
+          runtimeType == other.runtimeType &&
+          total == other.total &&
+          items == other.items;
+}
+
+class SongRow {
+  final int id;
+  final String path;
+  final String fileName;
+  final String formatId;
+  final String? title;
+  final String? artist;
+  final String? album;
+  final String? albumArtist;
+  final String? genre;
+  final int? year;
+  final int? trackNumber;
+  final int? durationMs;
+  final int? bitrateKbps;
+  final int? sampleRateHz;
+  final String? artworkPath;
+  final bool isFavorite;
+  final BigInt addedAt;
+  final BigInt updatedAt;
+
+  const SongRow({
+    required this.id,
+    required this.path,
+    required this.fileName,
+    required this.formatId,
+    this.title,
+    this.artist,
+    this.album,
+    this.albumArtist,
+    this.genre,
+    this.year,
+    this.trackNumber,
+    this.durationMs,
+    this.bitrateKbps,
+    this.sampleRateHz,
+    this.artworkPath,
+    required this.isFavorite,
+    required this.addedAt,
+    required this.updatedAt,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      path.hashCode ^
+      fileName.hashCode ^
+      formatId.hashCode ^
+      title.hashCode ^
+      artist.hashCode ^
+      album.hashCode ^
+      albumArtist.hashCode ^
+      genre.hashCode ^
+      year.hashCode ^
+      trackNumber.hashCode ^
+      durationMs.hashCode ^
+      bitrateKbps.hashCode ^
+      sampleRateHz.hashCode ^
+      artworkPath.hashCode ^
+      isFavorite.hashCode ^
+      addedAt.hashCode ^
+      updatedAt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SongRow &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          path == other.path &&
+          fileName == other.fileName &&
+          formatId == other.formatId &&
+          title == other.title &&
+          artist == other.artist &&
+          album == other.album &&
+          albumArtist == other.albumArtist &&
+          genre == other.genre &&
+          year == other.year &&
+          trackNumber == other.trackNumber &&
+          durationMs == other.durationMs &&
+          bitrateKbps == other.bitrateKbps &&
+          sampleRateHz == other.sampleRateHz &&
+          artworkPath == other.artworkPath &&
+          isFavorite == other.isFavorite &&
+          addedAt == other.addedAt &&
+          updatedAt == other.updatedAt;
 }
 
 class StorageSelfTest {

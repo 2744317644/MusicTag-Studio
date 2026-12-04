@@ -29,8 +29,12 @@ class BatchPage extends StatelessWidget {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        theme.colorScheme.primaryContainer.withValues(alpha: 0.65),
-                        theme.colorScheme.tertiaryContainer.withValues(alpha: 0.35),
+                        theme.colorScheme.primaryContainer.withValues(
+                          alpha: 0.65,
+                        ),
+                        theme.colorScheme.tertiaryContainer.withValues(
+                          alpha: 0.35,
+                        ),
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -190,7 +194,9 @@ class _BatchStep extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.26),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(
+          alpha: 0.26,
+        ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: theme.colorScheme.outlineVariant.withValues(alpha: 0.35),

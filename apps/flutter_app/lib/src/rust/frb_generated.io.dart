@@ -25,6 +25,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  AlbumRow dco_decode_album_row(dynamic raw);
+
+  @protected
+  ArtistRow dco_decode_artist_row(dynamic raw);
+
+  @protected
   ArtworkEdit dco_decode_artwork_edit(dynamic raw);
 
   @protected
@@ -58,10 +64,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FileSnapshotInfo dco_decode_file_snapshot_info(dynamic raw);
 
   @protected
+  FolderRow dco_decode_folder_row(dynamic raw);
+
+  @protected
   FormatInfo dco_decode_format_info(dynamic raw);
 
   @protected
+  GenreRow dco_decode_genre_row(dynamic raw);
+
+  @protected
+  int dco_decode_i_32(dynamic raw);
+
+  @protected
+  LibraryScanReport dco_decode_library_scan_report(dynamic raw);
+
+  @protected
+  LibraryStats dco_decode_library_stats(dynamic raw);
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<AlbumRow> dco_decode_list_album_row(dynamic raw);
+
+  @protected
+  List<ArtistRow> dco_decode_list_artist_row(dynamic raw);
 
   @protected
   List<ArtworkEdit> dco_decode_list_artwork_edit(dynamic raw);
@@ -70,13 +97,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ArtworkInfo> dco_decode_list_artwork_info(dynamic raw);
 
   @protected
+  List<FolderRow> dco_decode_list_folder_row(dynamic raw);
+
+  @protected
   List<FormatInfo> dco_decode_list_format_info(dynamic raw);
+
+  @protected
+  List<GenreRow> dco_decode_list_genre_row(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
   List<SelfTestStep> dco_decode_list_self_test_step(dynamic raw);
+
+  @protected
+  List<SongRow> dco_decode_list_song_row(dynamic raw);
 
   @protected
   List<TagDiff> dco_decode_list_tag_diff(dynamic raw);
@@ -104,6 +140,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SelfTestStep dco_decode_self_test_step(dynamic raw);
+
+  @protected
+  SongPage dco_decode_song_page(dynamic raw);
+
+  @protected
+  SongRow dco_decode_song_row(dynamic raw);
 
   @protected
   StorageSelfTest dco_decode_storage_self_test(dynamic raw);
@@ -137,6 +179,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
+
+  @protected
+  AlbumRow sse_decode_album_row(SseDeserializer deserializer);
+
+  @protected
+  ArtistRow sse_decode_artist_row(SseDeserializer deserializer);
 
   @protected
   ArtworkEdit sse_decode_artwork_edit(SseDeserializer deserializer);
@@ -174,10 +222,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FileSnapshotInfo sse_decode_file_snapshot_info(SseDeserializer deserializer);
 
   @protected
+  FolderRow sse_decode_folder_row(SseDeserializer deserializer);
+
+  @protected
   FormatInfo sse_decode_format_info(SseDeserializer deserializer);
 
   @protected
+  GenreRow sse_decode_genre_row(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  LibraryScanReport sse_decode_library_scan_report(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  LibraryStats sse_decode_library_stats(SseDeserializer deserializer);
+
+  @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<AlbumRow> sse_decode_list_album_row(SseDeserializer deserializer);
+
+  @protected
+  List<ArtistRow> sse_decode_list_artist_row(SseDeserializer deserializer);
 
   @protected
   List<ArtworkEdit> sse_decode_list_artwork_edit(SseDeserializer deserializer);
@@ -186,7 +257,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ArtworkInfo> sse_decode_list_artwork_info(SseDeserializer deserializer);
 
   @protected
+  List<FolderRow> sse_decode_list_folder_row(SseDeserializer deserializer);
+
+  @protected
   List<FormatInfo> sse_decode_list_format_info(SseDeserializer deserializer);
+
+  @protected
+  List<GenreRow> sse_decode_list_genre_row(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -195,6 +272,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SelfTestStep> sse_decode_list_self_test_step(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<SongRow> sse_decode_list_song_row(SseDeserializer deserializer);
 
   @protected
   List<TagDiff> sse_decode_list_tag_diff(SseDeserializer deserializer);
@@ -224,6 +304,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SelfTestStep sse_decode_self_test_step(SseDeserializer deserializer);
+
+  @protected
+  SongPage sse_decode_song_page(SseDeserializer deserializer);
+
+  @protected
+  SongRow sse_decode_song_row(SseDeserializer deserializer);
 
   @protected
   StorageSelfTest sse_decode_storage_self_test(SseDeserializer deserializer);
@@ -256,10 +342,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
-  int sse_decode_i_32(SseDeserializer deserializer);
+  void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
-  void sse_encode_String(String self, SseSerializer serializer);
+  void sse_encode_album_row(AlbumRow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_artist_row(ArtistRow self, SseSerializer serializer);
 
   @protected
   void sse_encode_artwork_edit(ArtworkEdit self, SseSerializer serializer);
@@ -301,10 +390,37 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_folder_row(FolderRow self, SseSerializer serializer);
+
+  @protected
   void sse_encode_format_info(FormatInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_genre_row(GenreRow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_library_scan_report(
+    LibraryScanReport self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_library_stats(LibraryStats self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_album_row(List<AlbumRow> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_artist_row(
+    List<ArtistRow> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_artwork_edit(
@@ -319,10 +435,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_folder_row(
+    List<FolderRow> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_format_info(
     List<FormatInfo> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_genre_row(List<GenreRow> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_strict(
@@ -335,6 +460,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<SelfTestStep> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_song_row(List<SongRow> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tag_diff(List<TagDiff> self, SseSerializer serializer);
@@ -365,6 +493,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_self_test_step(SelfTestStep self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_song_page(SongPage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_song_row(SongRow self, SseSerializer serializer);
 
   @protected
   void sse_encode_storage_self_test(
@@ -401,9 +535,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_i_32(int self, SseSerializer serializer);
 }
 
 // Section: wire_class

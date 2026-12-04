@@ -89,12 +89,26 @@ class ProbeDetailsDialog extends StatelessWidget {
                   _InfoGrid(
                     entries: [
                       ('Duration', formatDuration(probe.durationMs)),
-                      ('Overall bitrate', formatBitrate(probe.overallBitrateKbps)),
+                      (
+                        'Overall bitrate',
+                        formatBitrate(probe.overallBitrateKbps),
+                      ),
                       ('Audio bitrate', formatBitrate(probe.audioBitrateKbps)),
                       ('Sample rate', formatSampleRate(probe.sampleRateHz)),
-                      ('Bit depth', probe.bitDepth == null ? '—' : '${probe.bitDepth} bit'),
-                      ('Channels', probe.channels == null ? '—' : '${probe.channels}'),
-                      ('Tag types', probe.tagTypes.isEmpty ? 'None' : probe.tagTypes.join(', ')),
+                      (
+                        'Bit depth',
+                        probe.bitDepth == null ? '—' : '${probe.bitDepth} bit',
+                      ),
+                      (
+                        'Channels',
+                        probe.channels == null ? '—' : '${probe.channels}',
+                      ),
+                      (
+                        'Tag types',
+                        probe.tagTypes.isEmpty
+                            ? 'None'
+                            : probe.tagTypes.join(', '),
+                      ),
                       ('Artwork', '${probe.artwork.length} picture(s)'),
                     ],
                   ),
@@ -163,9 +177,12 @@ class ProbeDetailsDialog extends StatelessWidget {
                                     width: 180,
                                     child: Text(
                                       tag.rawKey,
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: theme.colorScheme.onSurfaceVariant,
-                                      ),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
                                     ),
                                   ),
                                   Expanded(

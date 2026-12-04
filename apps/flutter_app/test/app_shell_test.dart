@@ -5,6 +5,7 @@ import 'package:music_tag_studio/app/app.dart';
 import 'package:music_tag_studio/app/router.dart';
 import 'package:music_tag_studio/core/engine/core_engine.dart';
 import 'package:music_tag_studio/core/platform/file_access.dart';
+import 'package:music_tag_studio/data/library_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/test_doubles.dart';
@@ -15,6 +16,9 @@ Widget buildApp() {
       coreEngineProvider.overrideWithValue(FakeCoreEngine()),
       fileAccessProvider.overrideWithValue(FakePlatformFileAccess()),
       engineInitErrorProvider.overrideWithValue(null),
+      libraryRepositoryProvider.overrideWith(
+        (ref) async => FakeLibraryRepository(),
+      ),
     ],
     child: MusicTagApp(router: createAppRouter()),
   );

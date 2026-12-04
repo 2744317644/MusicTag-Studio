@@ -68,7 +68,9 @@ class _SettingsCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.24),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(
+          alpha: 0.24,
+        ),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: theme.colorScheme.outlineVariant.withValues(alpha: 0.35),
@@ -84,10 +86,16 @@ class _SettingsCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer.withValues(alpha: 0.6),
+                  color: theme.colorScheme.primaryContainer.withValues(
+                    alpha: 0.6,
+                  ),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, size: 20, color: theme.colorScheme.onPrimaryContainer),
+                child: Icon(
+                  icon,
+                  size: 20,
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
               ),
               const SizedBox(width: 13),
               Expanded(
@@ -370,10 +378,7 @@ class _FileAccessSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final row in const [
-            (
-              'Windows',
-              'Native file and folder pickers, drag & drop target.',
-            ),
+            ('Windows', 'Native file and folder pickers, drag & drop target.'),
             (
               'Android',
               'Storage Access Framework through the platform picker; durable '
@@ -440,13 +445,22 @@ class _OnlineSection extends StatelessWidget {
       child: Column(
         children: [
           for (final provider in const [
-            ('MusicBrainz', 'Artist, release, recording and release group search.'),
-            ('Cover Art Archive', 'Front cover lookup by MusicBrainz release ID.'),
+            (
+              'MusicBrainz',
+              'Artist, release, recording and release group search.',
+            ),
+            (
+              'Cover Art Archive',
+              'Front cover lookup by MusicBrainz release ID.',
+            ),
           ])
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surface.withValues(alpha: 0.6),
                   borderRadius: BorderRadius.circular(14),

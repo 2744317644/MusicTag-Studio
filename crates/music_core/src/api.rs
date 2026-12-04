@@ -162,6 +162,91 @@ pub struct TagEditResult {
     pub warnings: Vec<String>,
 }
 
+#[derive(Debug, Clone)]
+pub struct LibraryScanReport {
+    pub root_path: String,
+    pub scanned: u32,
+    pub added: u32,
+    pub updated: u32,
+    pub removed: u32,
+    pub skipped: u32,
+    pub failed: u32,
+    pub duration_ms: u64,
+    pub errors: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct SongRow {
+    pub id: i32,
+    pub path: String,
+    pub file_name: String,
+    pub format_id: String,
+    pub title: Option<String>,
+    pub artist: Option<String>,
+    pub album: Option<String>,
+    pub album_artist: Option<String>,
+    pub genre: Option<String>,
+    pub year: Option<u32>,
+    pub track_number: Option<u32>,
+    pub duration_ms: Option<u32>,
+    pub bitrate_kbps: Option<u32>,
+    pub sample_rate_hz: Option<u32>,
+    pub artwork_path: Option<String>,
+    pub is_favorite: bool,
+    pub added_at: u64,
+    pub updated_at: u64,
+}
+
+#[derive(Debug, Clone)]
+pub struct SongPage {
+    pub total: u32,
+    pub items: Vec<SongRow>,
+}
+
+#[derive(Debug, Clone)]
+pub struct AlbumRow {
+    pub id: i32,
+    pub title: String,
+    pub album_artist: String,
+    pub track_count: u32,
+    pub year: Option<u32>,
+    pub cover_path: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ArtistRow {
+    pub id: i32,
+    pub name: String,
+    pub track_count: u32,
+    pub album_count: u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct GenreRow {
+    pub id: i32,
+    pub name: String,
+    pub track_count: u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct FolderRow {
+    pub id: i32,
+    pub path: String,
+    pub file_count: u32,
+    pub last_scan_at: Option<u64>,
+}
+
+#[derive(Debug, Clone)]
+pub struct LibraryStats {
+    pub track_count: u32,
+    pub album_count: u32,
+    pub artist_count: u32,
+    pub genre_count: u32,
+    pub total_bytes: u64,
+    pub favorite_count: u32,
+    pub last_scan_at: Option<u64>,
+}
+
 /// Static engine information. Synchronous because it only reads compile-time data.
 #[flutter_rust_bridge::frb(sync)]
 pub fn core_info() -> CoreInfo {
@@ -334,6 +419,198 @@ pub fn run_storage_self_test() -> StorageSelfTest {
                 steps,
             }
         }
+    }
+}
+
+/// Scan a folder into the on-disk library index.
+///
+/// The scan is incremental: unchanged files are only touched with a fresh
+/// `last_seen_at`. Missing files under this root are removed from the index.
+pub async fn library_scan(
+    db_path: String,
+    root_path: String,
+    artwork_dir: String,
+    force: bool,
+) -> Result<LibraryScanReport, String> {
+    crate::library::scan_folder(
+        Path::new(&db_path),
+        Path::new(&root_path),
+        Path::new(&artwork_dir),
+        force,
+    )
+    .map(scan_report_to_dto)
+    .map_err(|error| error.to_api_string())
+}
+
+/// Import an explicit set of audio files into the library index.
+pub async fn library_import_files(
+    db_path: String,
+    paths: Vec<String>,
+    artwork_dir: String,
+) -> Result<LibraryScanReport, String> {
+    let paths: Vec<std::path::PathBuf> = paths.into_iter().map(std::path::PathBuf::from).collect();
+    crate::library::import_files(Path::new(&db_path), &paths, Path::new(&artwork_dir))
+        .map(scan_report_to_dto)
+        .map_err(|error| error.to_api_string())
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn library_stats(db_path: String) -> Result<LibraryStats, String> {
+    crate::library::stats(Path::new(&db_path))
+        .map(|value| LibraryStats {
+            track_count: value.track_count,
+            album_count: value.album_count,
+            artist_count: value.artist_count,
+            genre_count: value.genre_count,
+            total_bytes: value.total_bytes,
+            favorite_count: value.favorite_count,
+            last_scan_at: value.last_scan_at,
+        })
+        .map_err(|error| error.to_api_string())
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn library_songs(
+    db_path: String,
+    search: Option<String>,
+    sort: String,
+    favorite_only: bool,
+    limit: u32,
+    offset: u32,
+) -> Result<SongPage, String> {
+    crate::library::songs(
+        Path::new(&db_path),
+        search.as_deref(),
+        &sort,
+        favorite_only,
+        limit,
+        offset,
+    )
+    .map(|page| SongPage {
+        total: page.total,
+        items: page.items.into_iter().map(song_to_dto).collect(),
+    })
+    .map_err(|error| error.to_api_string())
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn library_albums(db_path: String) -> Result<Vec<AlbumRow>, String> {
+    crate::library::albums(Path::new(&db_path))
+        .map(|rows| {
+            rows.into_iter()
+                .map(|row| AlbumRow {
+                    id: row.id,
+                    title: row.title,
+                    album_artist: row.album_artist,
+                    track_count: row.track_count,
+                    year: row.year,
+                    cover_path: row.cover_path,
+                })
+                .collect()
+        })
+        .map_err(|error| error.to_api_string())
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn library_artists(db_path: String) -> Result<Vec<ArtistRow>, String> {
+    crate::library::artists(Path::new(&db_path))
+        .map(|rows| {
+            rows.into_iter()
+                .map(|row| ArtistRow {
+                    id: row.id,
+                    name: row.name,
+                    track_count: row.track_count,
+                    album_count: row.album_count,
+                })
+                .collect()
+        })
+        .map_err(|error| error.to_api_string())
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn library_genres(db_path: String) -> Result<Vec<GenreRow>, String> {
+    crate::library::genres(Path::new(&db_path))
+        .map(|rows| {
+            rows.into_iter()
+                .map(|row| GenreRow {
+                    id: row.id,
+                    name: row.name,
+                    track_count: row.track_count,
+                })
+                .collect()
+        })
+        .map_err(|error| error.to_api_string())
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn library_folders(db_path: String) -> Result<Vec<FolderRow>, String> {
+    crate::library::folders(Path::new(&db_path))
+        .map(|rows| {
+            rows.into_iter()
+                .map(|row| FolderRow {
+                    id: row.id,
+                    path: row.path,
+                    file_count: row.file_count,
+                    last_scan_at: row.last_scan_at,
+                })
+                .collect()
+        })
+        .map_err(|error| error.to_api_string())
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn library_album_tracks(db_path: String, album_id: i32) -> Result<Vec<SongRow>, String> {
+    crate::library::album_tracks(Path::new(&db_path), album_id)
+        .map(|rows| rows.into_iter().map(song_to_dto).collect())
+        .map_err(|error| error.to_api_string())
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn library_set_favorite(db_path: String, file_id: i32, favorite: bool) -> Result<bool, String> {
+    crate::library::set_favorite(Path::new(&db_path), file_id, favorite)
+        .map_err(|error| error.to_api_string())
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn library_remove_folder(db_path: String, folder_id: i32) -> Result<bool, String> {
+    crate::library::remove_folder(Path::new(&db_path), folder_id)
+        .map_err(|error| error.to_api_string())
+}
+
+fn scan_report_to_dto(report: crate::library::LibraryScanReport) -> LibraryScanReport {
+    LibraryScanReport {
+        root_path: report.root_path,
+        scanned: report.scanned,
+        added: report.added,
+        updated: report.updated,
+        removed: report.removed,
+        skipped: report.skipped,
+        failed: report.failed,
+        duration_ms: report.duration_ms,
+        errors: report.errors,
+    }
+}
+
+fn song_to_dto(row: crate::library::SongRow) -> SongRow {
+    SongRow {
+        id: row.id,
+        path: row.path,
+        file_name: row.file_name,
+        format_id: row.format_id,
+        title: row.title,
+        artist: row.artist,
+        album: row.album,
+        album_artist: row.album_artist,
+        genre: row.genre,
+        year: row.year,
+        track_number: row.track_number,
+        duration_ms: row.duration_ms,
+        bitrate_kbps: row.bitrate_kbps,
+        sample_rate_hz: row.sample_rate_hz,
+        artwork_path: row.artwork_path,
+        is_favorite: row.is_favorite,
+        added_at: row.added_at,
+        updated_at: row.updated_at,
     }
 }
 

@@ -1,0 +1,247 @@
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../src/rust/api.dart' as rust;
+
+/// On-device location of the library database and its artwork cache.
+class LibraryLocation {
+  const LibraryLocation({required this.dbPath, required this.artworkDir});
+
+  final String dbPath;
+  final String artworkDir;
+}
+
+/// Abstraction so widget tests can run without the Rust runtime.
+abstract interface class LibraryRepository {
+  Future<rust.LibraryScanReport> scanFolder(
+    String rootPath, {
+    bool force = false,
+  });
+
+  Future<rust.LibraryScanReport> importFiles(List<String> paths);
+
+  rust.LibraryStats stats();
+
+  rust.SongPage songs({
+    String? search,
+    String sort = 'title',
+    bool favoriteOnly = false,
+    int limit = 200,
+    int offset = 0,
+  });
+
+  List<rust.AlbumRow> albums();
+
+  List<rust.ArtistRow> artists();
+
+  List<rust.GenreRow> genres();
+
+  List<rust.FolderRow> folders();
+
+  List<rust.SongRow> albumTracks(int albumId);
+
+  bool setFavorite(int fileId, bool favorite);
+
+  bool removeFolder(int folderId);
+}
+
+class RustLibraryRepository implements LibraryRepository {
+  RustLibraryRepository(this.location);
+
+  final LibraryLocation location;
+
+  @override
+  Future<rust.LibraryScanReport> scanFolder(
+    String rootPath, {
+    bool force = false,
+  }) {
+    return rust.libraryScan(
+      dbPath: location.dbPath,
+      rootPath: rootPath,
+      artworkDir: location.artworkDir,
+      force: force,
+    );
+  }
+
+  @override
+  Future<rust.LibraryScanReport> importFiles(List<String> paths) {
+    return rust.libraryImportFiles(
+      dbPath: location.dbPath,
+      paths: paths,
+      artworkDir: location.artworkDir,
+    );
+  }
+
+  @override
+  rust.LibraryStats stats() => rust.libraryStats(dbPath: location.dbPath);
+
+  @override
+  rust.SongPage songs({
+    String? search,
+    String sort = 'title',
+    bool favoriteOnly = false,
+    int limit = 200,
+    int offset = 0,
+  }) {
+    return rust.librarySongs(
+      dbPath: location.dbPath,
+      search: search,
+      sort: sort,
+      favoriteOnly: favoriteOnly,
+      limit: limit,
+      offset: offset,
+    );
+  }
+
+  @override
+  List<rust.AlbumRow> albums() => rust.libraryAlbums(dbPath: location.dbPath);
+
+  @override
+  List<rust.ArtistRow> artists() =>
+      rust.libraryArtists(dbPath: location.dbPath);
+
+  @override
+  List<rust.GenreRow> genres() => rust.libraryGenres(dbPath: location.dbPath);
+
+  @override
+  List<rust.FolderRow> folders() =>
+      rust.libraryFolders(dbPath: location.dbPath);
+
+  @override
+  List<rust.SongRow> albumTracks(int albumId) =>
+      rust.libraryAlbumTracks(dbPath: location.dbPath, albumId: albumId);
+
+  @override
+  bool setFavorite(int fileId, bool favorite) => rust.librarySetFavorite(
+    dbPath: location.dbPath,
+    fileId: fileId,
+    favorite: favorite,
+  );
+
+  @override
+  bool removeFolder(int folderId) =>
+      rust.libraryRemoveFolder(dbPath: location.dbPath, folderId: folderId);
+}
+
+final libraryLocationProvider = FutureProvider<LibraryLocation>((ref) async {
+  final support = await getApplicationSupportDirectory();
+  final root = '${support.path}${Platform.pathSeparator}library';
+  return LibraryLocation(
+    dbPath: '$root${Platform.pathSeparator}music_library.sqlite3',
+    artworkDir: '$root${Platform.pathSeparator}artwork',
+  );
+});
+
+final libraryRepositoryProvider = FutureProvider<LibraryRepository>((
+  ref,
+) async {
+  final location = await ref.watch(libraryLocationProvider.future);
+  return RustLibraryRepository(location);
+});
+
+/// Bumped after every scan, import or favorite change to refresh all queries.
+class LibraryRevision extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state = state + 1;
+}
+
+final libraryRevisionProvider = NotifierProvider<LibraryRevision, int>(
+  LibraryRevision.new,
+);
+
+class SelectedSong extends Notifier<rust.SongRow?> {
+  @override
+  rust.SongRow? build() => null;
+
+  void select(rust.SongRow? song) => state = song;
+}
+
+final selectedSongProvider = NotifierProvider<SelectedSong, rust.SongRow?>(
+  SelectedSong.new,
+);
+
+class SongsQuery {
+  const SongsQuery({
+    this.search,
+    this.sort = 'title',
+    this.favoriteOnly = false,
+    this.limit = 200,
+    this.offset = 0,
+  });
+
+  final String? search;
+  final String sort;
+  final bool favoriteOnly;
+  final int limit;
+  final int offset;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SongsQuery &&
+      other.search == search &&
+      other.sort == sort &&
+      other.favoriteOnly == favoriteOnly &&
+      other.limit == limit &&
+      other.offset == offset;
+
+  @override
+  int get hashCode => Object.hash(search, sort, favoriteOnly, limit, offset);
+}
+
+final songsProvider = FutureProvider.family<rust.SongPage, SongsQuery>((
+  ref,
+  query,
+) async {
+  ref.watch(libraryRevisionProvider);
+  final repository = await ref.watch(libraryRepositoryProvider.future);
+  return repository.songs(
+    search: query.search,
+    sort: query.sort,
+    favoriteOnly: query.favoriteOnly,
+    limit: query.limit,
+    offset: query.offset,
+  );
+});
+
+final statsProvider = FutureProvider<rust.LibraryStats>((ref) async {
+  ref.watch(libraryRevisionProvider);
+  final repository = await ref.watch(libraryRepositoryProvider.future);
+  return repository.stats();
+});
+
+final albumsProvider = FutureProvider<List<rust.AlbumRow>>((ref) async {
+  ref.watch(libraryRevisionProvider);
+  final repository = await ref.watch(libraryRepositoryProvider.future);
+  return repository.albums();
+});
+
+final artistsProvider = FutureProvider<List<rust.ArtistRow>>((ref) async {
+  ref.watch(libraryRevisionProvider);
+  final repository = await ref.watch(libraryRepositoryProvider.future);
+  return repository.artists();
+});
+
+final genresProvider = FutureProvider<List<rust.GenreRow>>((ref) async {
+  ref.watch(libraryRevisionProvider);
+  final repository = await ref.watch(libraryRepositoryProvider.future);
+  return repository.genres();
+});
+
+final foldersProvider = FutureProvider<List<rust.FolderRow>>((ref) async {
+  ref.watch(libraryRevisionProvider);
+  final repository = await ref.watch(libraryRepositoryProvider.future);
+  return repository.folders();
+});
+
+final albumTracksProvider = FutureProvider.family<List<rust.SongRow>, int>((
+  ref,
+  albumId,
+) async {
+  ref.watch(libraryRevisionProvider);
+  final repository = await ref.watch(libraryRepositoryProvider.future);
+  return repository.albumTracks(albumId);
+});

@@ -13,48 +13,47 @@ GoRouter createAppRouter({String initialLocation = '/home'}) {
     initialLocation: initialLocation,
     routes: [
       ShellRoute(
-        builder: (context, state, child) => AppShell(state: state, child: child),
+        builder: (context, state, child) =>
+            AppShell(state: state, child: child),
         routes: [
-          GoRoute(
-            path: '/home',
-            builder: (context, state) => const HomePage(),
-          ),
+          GoRoute(path: '/home', builder: (context, state) => const HomePage()),
           GoRoute(
             path: '/library',
             builder: (context, state) => const LibraryPage(),
           ),
           GoRoute(
             path: '/albums',
-            builder: (context, state) => const CollectionPlaceholderPage.albums(),
+            builder: (context, state) => const AlbumsPage(),
+          ),
+          GoRoute(
+            path: '/albums/:albumId',
+            builder: (context, state) => AlbumDetailPage(
+              albumId: int.tryParse(state.pathParameters['albumId'] ?? '') ?? 0,
+            ),
           ),
           GoRoute(
             path: '/artists',
-            builder: (context, state) =>
-                const CollectionPlaceholderPage.artists(),
+            builder: (context, state) => const ArtistsPage(),
           ),
           GoRoute(
             path: '/genres',
-            builder: (context, state) => const CollectionPlaceholderPage.genres(),
+            builder: (context, state) => const GenresPage(),
           ),
           GoRoute(
             path: '/folders',
-            builder: (context, state) =>
-                const CollectionPlaceholderPage.folders(),
+            builder: (context, state) => const FoldersPage(),
           ),
           GoRoute(
             path: '/recently-added',
-            builder: (context, state) =>
-                const CollectionPlaceholderPage.recentlyAdded(),
+            builder: (context, state) => const RecentlyAddedPage(),
           ),
           GoRoute(
             path: '/recently-edited',
-            builder: (context, state) =>
-                const CollectionPlaceholderPage.recentlyEdited(),
+            builder: (context, state) => const RecentlyEditedPage(),
           ),
           GoRoute(
             path: '/favorites',
-            builder: (context, state) =>
-                const CollectionPlaceholderPage.favorites(),
+            builder: (context, state) => const FavoritesPage(),
           ),
           GoRoute(
             path: '/batch',

@@ -32,6 +32,9 @@ pub enum CoreError {
 
     #[error("invalid argument: {0}")]
     InvalidArgument(String),
+
+    #[error("library database error: {0}")]
+    Database(String),
 }
 
 impl CoreError {
@@ -46,6 +49,7 @@ impl CoreError {
             Self::Conflict(_) => "E_CONFLICT",
             Self::Verification(_) => "E_VERIFICATION",
             Self::InvalidArgument(_) => "E_INVALID_ARGUMENT",
+            Self::Database(_) => "E_DATABASE",
         }
     }
 
@@ -60,5 +64,11 @@ pub type CoreResult<T> = Result<T, CoreError>;
 impl From<lofty::error::FileParseError> for CoreError {
     fn from(value: lofty::error::FileParseError) -> Self {
         Self::Parse(value.to_string())
+    }
+}
+
+impl From<rusqlite::Error> for CoreError {
+    fn from(value: rusqlite::Error) -> Self {
+        Self::Database(value.to_string())
     }
 }

@@ -52,7 +52,9 @@ class RustCoreEngine implements CoreEngine {
   rust.StorageSelfTest runStorageSelfTest() => rust.runStorageSelfTest();
 }
 
-final coreEngineProvider = Provider<CoreEngine>((ref) => const RustCoreEngine());
+final coreEngineProvider = Provider<CoreEngine>(
+  (ref) => const RustCoreEngine(),
+);
 
 final coreInfoProvider = Provider<rust.CoreInfo?>((ref) {
   try {

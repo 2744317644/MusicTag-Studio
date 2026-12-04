@@ -116,82 +116,83 @@ void main() {
     expect(snapshot.sha256, hasLength(64));
   });
 
-  test('writes real MP3 tags and artwork through FFI, then reads them back',
-      () async {
-    final samples = sampleDirectory();
-    final source = File(
-      '${samples.path}${Platform.pathSeparator}silence.mp3',
-    );
-    expect(source.existsSync(), isTrue);
+  test(
+    'writes real MP3 tags and artwork through FFI, then reads them back',
+    () async {
+      final samples = sampleDirectory();
+      final source = File(
+        '${samples.path}${Platform.pathSeparator}silence.mp3',
+      );
+      expect(source.existsSync(), isTrue);
 
-    final directory = await Directory.systemTemp.createTemp('musictag_write');
-    final target = File('${directory.path}${Platform.pathSeparator}song.mp3');
-    await source.copy(target.path);
-    addTearDown(() async {
-      if (await directory.exists()) {
-        await directory.delete(recursive: true);
-      }
-    });
+      final directory = await Directory.systemTemp.createTemp('musictag_write');
+      final target = File('${directory.path}${Platform.pathSeparator}song.mp3');
+      await source.copy(target.path);
+      addTearDown(() async {
+        if (await directory.exists()) {
+          await directory.delete(recursive: true);
+        }
+      });
 
-    final cover = await File(
-      '${samples.path}${Platform.pathSeparator}cover.png',
-    ).readAsBytes();
+      final cover = await File(
+        '${samples.path}${Platform.pathSeparator}cover.png',
+      ).readAsBytes();
 
-    final result = await rust.saveTagEdit(
-      request: rust.TagEditRequest(
-        path: target.path,
-        updates: [
-          rust.TagFieldValue(field: 'title', values: const ['夜曲 Nocturne']),
-          rust.TagFieldValue(
-            field: 'artist',
-            values: const ['Artist A', 'Artist B'],
-          ),
-          rust.TagFieldValue(field: 'album', values: const ['FFI Sessions']),
-          rust.TagFieldValue(field: 'track_number', values: const ['3']),
-          rust.TagFieldValue(field: 'track_total', values: const ['12']),
-          rust.TagFieldValue(field: 'year', values: const ['2024']),
-          rust.TagFieldValue(field: 'rating', values: const ['5']),
-        ],
-        artwork: [
-          rust.ArtworkEdit(
-            op: 'add',
-            index: 0,
-            pictureType: 'CoverFront',
-            mimeType: 'image/png',
-            description: 'front cover',
-            data: cover,
-          ),
-        ],
-        createBackup: false,
-      ),
-    );
+      final result = await rust.saveTagEdit(
+        request: rust.TagEditRequest(
+          path: target.path,
+          updates: [
+            rust.TagFieldValue(field: 'title', values: const ['夜曲 Nocturne']),
+            rust.TagFieldValue(
+              field: 'artist',
+              values: const ['Artist A', 'Artist B'],
+            ),
+            rust.TagFieldValue(field: 'album', values: const ['FFI Sessions']),
+            rust.TagFieldValue(field: 'track_number', values: const ['3']),
+            rust.TagFieldValue(field: 'track_total', values: const ['12']),
+            rust.TagFieldValue(field: 'year', values: const ['2024']),
+            rust.TagFieldValue(field: 'rating', values: const ['5']),
+          ],
+          artwork: [
+            rust.ArtworkEdit(
+              op: 'add',
+              index: 0,
+              pictureType: 'CoverFront',
+              mimeType: 'image/png',
+              description: 'front cover',
+              data: cover,
+            ),
+          ],
+          createBackup: false,
+        ),
+      );
 
-    expect(result.verified, isTrue);
-    expect(result.diffs, isNotEmpty);
-    expect(result.artworkChanged, isTrue);
-    expect(result.sha256, hasLength(64));
+      expect(result.verified, isTrue);
+      expect(result.diffs, isNotEmpty);
+      expect(result.artworkChanged, isTrue);
+      expect(result.sha256, hasLength(64));
 
-    final probe = await rust.probeAudioFile(path: target.path);
-    expect(probe.title, '夜曲 Nocturne');
-    expect(probe.artist, 'Artist A; Artist B');
-    expect(probe.album, 'FFI Sessions');
-    expect(probe.trackNumber, 3);
-    expect(probe.trackTotal, 12);
-    expect(probe.year, 2024);
-    expect(probe.rating, 5);
-    expect(probe.artwork, hasLength(1));
-    expect(probe.artwork.first.mimeType, 'image/png');
+      final probe = await rust.probeAudioFile(path: target.path);
+      expect(probe.title, '夜曲 Nocturne');
+      expect(probe.artist, 'Artist A; Artist B');
+      expect(probe.album, 'FFI Sessions');
+      expect(probe.trackNumber, 3);
+      expect(probe.trackTotal, 12);
+      expect(probe.year, 2024);
+      expect(probe.rating, 5);
+      expect(probe.artwork, hasLength(1));
+      expect(probe.artwork.first.mimeType, 'image/png');
 
-    final bytes = await rust.readArtwork(path: target.path, index: 0);
-    expect(bytes, cover);
-  });
+      final bytes = await rust.readArtwork(path: target.path, index: 0);
+      expect(bytes, cover);
+    },
+  );
 
   test('rejects a stale expected checksum without changing the file', () async {
     final directory = await Directory.systemTemp.createTemp('musictag_stale');
     final file = File('${directory.path}${Platform.pathSeparator}stale.mp3');
-    await File(
-      '${sampleDirectory().path}${Platform.pathSeparator}silence.mp3',
-    ).copy(file.path);
+    await File('${sampleDirectory().path}${Platform.pathSeparator}silence.mp3')
+        .copy(file.path);
     addTearDown(() async {
       if (await directory.exists()) {
         await directory.delete(recursive: true);
@@ -216,6 +217,72 @@ void main() {
     final after = await rust.inspectFile(path: file.path);
     expect(after.sha256, before.sha256);
     expect(after.size, before.size);
+  });
+
+  test('scans a real folder into SQLite and searches the index', () async {
+    final samples = sampleDirectory();
+    final directory = await Directory.systemTemp.createTemp('musictag_library');
+    final dbPath = '${directory.path}${Platform.pathSeparator}library.sqlite3';
+    final artworkDir = '${directory.path}${Platform.pathSeparator}artwork';
+    addTearDown(() async {
+      if (await directory.exists()) {
+        await directory.delete(recursive: true);
+      }
+    });
+
+    final first = await rust.libraryScan(
+      dbPath: dbPath,
+      rootPath: samples.path,
+      artworkDir: artworkDir,
+      force: false,
+    );
+    expect(first.added, 3);
+    expect(first.failed, 0);
+    expect(first.scanned, 3);
+
+    final stats = rust.libraryStats(dbPath: dbPath);
+    expect(stats.trackCount, 3);
+    expect(stats.totalBytes.toInt(), greaterThan(0));
+
+    final search = rust.librarySongs(
+      dbPath: dbPath,
+      search: 'silence',
+      sort: 'title',
+      favoriteOnly: false,
+      limit: 20,
+      offset: 0,
+    );
+    expect(search.total, 3);
+    expect(search.items, hasLength(3));
+    expect(
+      search.items.map((song) => song.formatId).toSet(),
+      containsAll(<String>['mp3', 'flac', 'm4a']),
+    );
+
+    final second = await rust.libraryScan(
+      dbPath: dbPath,
+      rootPath: samples.path,
+      artworkDir: artworkDir,
+      force: false,
+    );
+    expect(second.skipped, 3);
+    expect(second.updated, 0);
+
+    final song = search.items.first;
+    expect(
+      rust.librarySetFavorite(dbPath: dbPath, fileId: song.id, favorite: true),
+      isTrue,
+    );
+    expect(rust.libraryStats(dbPath: dbPath).favoriteCount, 1);
+    final favorites = rust.librarySongs(
+      dbPath: dbPath,
+      sort: 'title',
+      favoriteOnly: true,
+      limit: 20,
+      offset: 0,
+    );
+    expect(favorites.total, 1);
+    expect(favorites.items.single.id, song.id);
   });
 
   test('runs the real transactional storage self-test', () {

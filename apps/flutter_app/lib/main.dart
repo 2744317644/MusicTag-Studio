@@ -27,9 +27,7 @@ Future<void> _startEngineAndApp() async {
 
   runApp(
     ProviderScope(
-      overrides: [
-        engineInitErrorProvider.overrideWithValue(initError),
-      ],
+      overrides: [engineInitErrorProvider.overrideWithValue(initError)],
       child: const MusicTagApp(),
     ),
   );
@@ -60,8 +58,11 @@ class _BootSplash extends StatelessWidget {
                     colors: [Color(0xFF9B7BFF), Color(0xFF5B3FD6)],
                   ),
                 ),
-                child: const Icon(Icons.graphic_eq_rounded,
-                    color: Colors.white, size: 38),
+                child: const Icon(
+                  Icons.graphic_eq_rounded,
+                  color: Colors.white,
+                  size: 38,
+                ),
               ),
               const SizedBox(height: 20),
               const Text(

@@ -16,11 +16,12 @@ music_core (Rust crate)
   ├─ api          仅暴露 FFI DTO 与入口
   ├─ formats      扩展名 / Lofty FileType → AudioFormat
   ├─ metadata     Lofty Probe 读取；write 子模块负责校验写入
+  ├─ library      rusqlite schema、增量扫描、聚合查询
   ├─ transaction  哈希、备份、临时写入、冲突检测、回滚
   └─ error        统一错误码（E_*）
         │
         ├─ 本地文件（Windows 路径 / SAF URI / Security-Scoped URL）
-        └─ SQLite 音乐库（Phase 3，Drift）
+        └─ SQLite 音乐库（Rust rusqlite，可重建）
 ```
 
 设计约束：
@@ -40,6 +41,10 @@ music_core (Rust crate)
 | `inspectFile(path)` | ❌ | 文件快照：大小、mtime、SHA-256 |
 | `saveTagEdit(request)` | ❌ | 真实标签/封面写入：临时副本 → 校验 → 事务替换 |
 | `readArtwork(path, index)` | ❌ | 按索引读取封面原始字节 |
+| `libraryScan(dbPath, rootPath, artworkDir, force)` | ❌ | 递归增量扫描并写入 SQLite |
+| `libraryImportFiles(dbPath, paths, artworkDir)` | ❌ | 索引显式选择的文件 |
+| `libraryStats / librarySongs / libraryAlbums / libraryArtists / libraryGenres / libraryFolders` | ✅ | 从 SQLite 查询统计、歌曲、聚合列表（limit/offset） |
+| `libraryAlbumTracks / librarySetFavorite / libraryRemoveFolder` | ✅ | 专辑曲目、收藏切换、移除已索引文件夹 |
 | `runStorageSelfTest()` | ✅ | 在临时目录执行真实写入/校验/冲突回滚自检 |
 
 错误以 `"E_XXX: message"` 字符串跨 FFI，Dart 侧可直接展示，后续可映射为本地化文案。
@@ -100,16 +105,24 @@ Dart `PlatformFileAccess` 统一选择器，返回 `PickedAudioFile{uri, name, p
 
 已知限制：本阶段只实现“选择 + 读取标签”，尚未持久化目录授权；批量写入前必须完成授权生命周期管理。
 
-## 6. 数据库（Phase 3 计划）
+## 6. 数据库（Phase 3 已实现）
 
-SQLite（Drift），与音乐文件分离，可随时重建：
+SQLite 由 Rust `rusqlite`（bundled）管理，与音乐文件分离，可随时重建：
 
-- `music_files`（路径/URI、格式、大小、mtime、指纹、标签外键）
-- `albums`、`artists`、`genres`、`artworks`、`folders`
-- `scan_history`（增量扫描游标）、`edit_history`、`batch_jobs`
-- `online_cache`、`favorites`、`app_settings`
+- `folders`：已扫描根目录与最后扫描时间。
+- `music_files`：路径/格式/大小/mtime、标签快照、专辑外键、封面缓存路径、收藏。
+- `albums`、`artists`、`genres` + `file_artists` / `file_genres` 多值关联。
+- `favorites`、`scan_history`；`edit_history`、`batch_jobs`、`online_cache`、`app_settings`
+  表已建立，业务写入留给后续 Phase。
+- `PRAGMA user_version` 迁移；`foreign_keys=ON`、WAL、busy_timeout。
 
-索引：`music_files(path)` 唯一、`(album_id, disc, track)`、`artists(name)`；外键开启；schema 版本 + 迁移测试。扫描使用 mtime + size + 可选哈希做增量，检测外部修改。
+扫描语义：递归跳过隐藏目录/`@eaDir` 等系统目录；按 size + mtime 增量跳过；
+`force` 强制重读；读取 `metadata::read_probe` 后 upsert 专辑/艺术家/流派；
+首张封面按 SHA-256 缓存；扫描后删除根目录下已不存在的记录。
+查询使用白名单排序字段、LIKE 多字段搜索、limit/offset 分页。
+
+数据库位置由 Flutter 通过 `path_provider` 解析：应用支持目录下
+`library/music_library.sqlite3` 与 `library/artwork/`，再作为路径传入 Rust。
 
 ## 7. 在线服务（Phase 5）
 
@@ -125,7 +138,9 @@ Provider Adapter：`MetadataProvider` 接口 + MusicBrainz / Cover Art Archive �
 - 桌面 ≥900px：左侧导航（252px）+ 内容 + 右侧检查器（≥1240px）。
 - 移动：NavigationBar（Home / Library / Search / Batch / Settings）。
 - 主题：Material 3，seed `#7C5CFF`，深浅色持久化到 SharedPreferences。
-- 页面：Home、All Songs、Albums/Artists/Genres/Folders/Recently/Favorites 占位、Search、Batch、Settings。
+- 页面：Home（真实统计/最近添加）、All Songs（搜索/排序）、Albums（网格+详情）、
+  Artists/Genres/Folders/Recently Added/Recently Edited/Favorites、Search（本地索引）、
+  Batch、Settings；桌面检查器显示选中曲目与技术属性。
 - Settings 内置真实诊断：引擎信息、格式目录、文件选择 + 标签读取、存储安全自检。
 
 ## 9. 分阶段路线
@@ -134,7 +149,7 @@ Provider Adapter：`MetadataProvider` 接口 + MusicBrainz / Cover Art Archive �
 | --- | --- | --- |
 | 1 ✅ | 工程、FFI、主题、导航、文件选择、读取/事务验证 | Windows 构建 + 真实集成测试 |
 | 2 ✅ | MP3/FLAC/M4A 标签写入、封面读写、格式矩阵测试 | 24 Rust + 6 Windows FFI 测试，真实文件改后重读一致 |
-| 3 | 导入、扫描、SQLite 索引、聚合、搜索 | 可建立并浏览本地库 |
+| 3 ✅ | 导入、扫描、SQLite 索引、聚合、搜索 | 27 Rust + 7 Windows FFI 测试；真实样本建库并检索 |
 | 4 | 单曲/批量编辑、封面、预览、历史 | 安全完成真实编辑 |
 | 5 | MusicBrainz / Cover Art Archive、匹配、缓存 | 断网不影响核心 |
 | 6 | 文件名↔标签、批量重命名、规范化 | 预览 + 冲突策略 |
@@ -143,7 +158,7 @@ Provider Adapter：`MetadataProvider` 接口 + MusicBrainz / Cover Art Archive �
 
 ## 10. 已知风险
 
-- Android SAF 与 iOS Security-Scoped 路径不能直接交给 Rust，需要平台通道传递文件描述符或临时物化副本；必须在 Phase 3/7 设计清楚，避免“先复制整库”的性能陷阱。
+- Android SAF 与 iOS Security-Scoped 路径不能直接交给 Rust，需要平台通道传递文件描述符或临时物化副本；Phase 3 的扫描入口目前只接受真实文件系统路径，SAF URI 会明确提示，必须在 Phase 7 完成授权与读取层。
 - Lofty 对个别格式的标签标准存在只读边界；Phase 2 已用真实样本建立 MP3/FLAC/M4A 写入矩阵，其余格式仍需补齐。
 - 大文件/大封面跨 FFI 传输需分块或文件句柄方案，当前只传元数据。
 - Windows 构建依赖 cargokit 的绝对 manifest 路径修正（见 `windows/CMakeLists.txt`），升级插件时需回归。

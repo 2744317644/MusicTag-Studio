@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/engine/core_engine.dart';
+import '../../core/utils/formatters.dart';
+import '../../data/library_repository.dart';
 import '../../src/rust/api.dart' as rust;
 import '../shared/empty_state.dart';
 import '../shared/page_header.dart';
 import '../library/import_actions.dart';
+import '../library/song_list.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final info = ref.watch(coreInfoProvider);
     final initError = ref.watch(engineInitErrorProvider);
     final formats = ref.watch(engineFormatsProvider);
@@ -49,46 +52,9 @@ class HomePage extends ConsumerWidget {
                 const SizedBox(height: 22),
                 const _FeatureRow(),
                 const SizedBox(height: 30),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Recent activity',
-                        style: theme.textTheme.titleMedium,
-                      ),
-                    ),
-                    Text(
-                      'Nothing yet',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest.withValues(
-                      alpha: 0.28,
-                    ),
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: EmptyState(
-                    icon: Icons.auto_awesome_motion_rounded,
-                    title: 'Your library is waiting',
-                    message:
-                        'Import audio files to read their real tags through the '
-                        'Rust engine. Library indexing, albums and artists arrive '
-                        'in Phase 3.',
-                    actions: [
-                      FilledButton.tonalIcon(
-                        onPressed: () => pickAndInspectAudio(context, ref),
-                        icon: const Icon(Icons.file_open_outlined, size: 18),
-                        label: const Text('Inspect a file'),
-                      ),
-                    ],
-                  ),
-                ),
+                const _LibraryPulse(),
+                const SizedBox(height: 30),
+                const _RecentSection(),
                 if (initError != null) ...[
                   const SizedBox(height: 20),
                   _EngineErrorCard(error: initError),
@@ -98,6 +64,157 @@ class HomePage extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _LibraryPulse extends ConsumerWidget {
+  const _LibraryPulse();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final stats = ref.watch(statsProvider);
+    return stats.when(
+      loading: () => const SizedBox.shrink(),
+      error: (error, _) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.errorContainer.withValues(alpha: 0.45),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Text(
+          'Library index unavailable: $error',
+          style: theme.textTheme.bodySmall,
+        ),
+      ),
+      data: (value) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest.withValues(
+            alpha: 0.3,
+          ),
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Wrap(
+          spacing: 28,
+          runSpacing: 14,
+          children: [
+            _PulseMetric(label: 'Tracks', value: '${value.trackCount}'),
+            _PulseMetric(label: 'Albums', value: '${value.albumCount}'),
+            _PulseMetric(label: 'Artists', value: '${value.artistCount}'),
+            _PulseMetric(
+              label: 'On disk',
+              value: formatBytes(value.totalBytes),
+            ),
+            _PulseMetric(label: 'Favorites', value: '${value.favoriteCount}'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PulseMetric extends StatelessWidget {
+  const _PulseMetric({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RecentSection extends ConsumerWidget {
+  const _RecentSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final page = ref.watch(
+      songsProvider(const SongsQuery(sort: 'added', limit: 5)),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text('Recently added', style: theme.textTheme.titleMedium),
+            ),
+            TextButton(
+              onPressed: () => context.go('/library'),
+              child: const Text('View all'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        page.when(
+          loading: () => const Padding(
+            padding: EdgeInsets.all(20),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (error, _) => Text('$error'),
+          data: (data) {
+            if (data.items.isEmpty) {
+              return Container(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.28,
+                  ),
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: EmptyState(
+                  icon: Icons.auto_awesome_motion_rounded,
+                  title: 'Your library is waiting',
+                  message:
+                      'Import audio files or add a folder. The Rust engine '
+                      'reads real tags and indexes them into a local SQLite '
+                      'library.',
+                  actions: [
+                    FilledButton.tonalIcon(
+                      onPressed: () => pickAndInspectAudio(context, ref),
+                      icon: const Icon(Icons.file_open_outlined, size: 18),
+                      label: const Text('Import music'),
+                    ),
+                  ],
+                ),
+              );
+            }
+            return Container(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest.withValues(
+                  alpha: 0.22,
+                ),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Column(
+                children: [for (final song in data.items) SongTile(song: song)],
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 }
@@ -359,7 +476,11 @@ class _FeatureCard extends StatelessWidget {
               color: theme.colorScheme.primaryContainer.withValues(alpha: 0.7),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, size: 20, color: theme.colorScheme.onPrimaryContainer),
+            child: Icon(
+              icon,
+              size: 20,
+              color: theme.colorScheme.onPrimaryContainer,
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -412,10 +533,7 @@ class _EngineErrorCard extends StatelessWidget {
                   style: theme.textTheme.titleSmall,
                 ),
                 const SizedBox(height: 4),
-                SelectableText(
-                  '$error',
-                  style: theme.textTheme.bodySmall,
-                ),
+                SelectableText('$error', style: theme.textTheme.bodySmall),
               ],
             ),
           ),

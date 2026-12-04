@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:music_tag_studio/core/engine/core_engine.dart';
 import 'package:music_tag_studio/core/platform/file_access.dart';
+import 'package:music_tag_studio/data/library_repository.dart';
 import 'package:music_tag_studio/src/rust/api.dart' as rust;
 
 const fakeCoreInfo = rust.CoreInfo(
@@ -72,6 +73,158 @@ class FakePlatformFileAccess implements PlatformFileAccess {
 
   @override
   Future<Uri?> pickDirectory() async => null;
+}
+
+final fakeSong = rust.SongRow(
+  id: 7,
+  path: 'C:\\Music\\Sample Artist\\Sample Album\\01 Sample Track.flac',
+  fileName: '01 Sample Track.flac',
+  formatId: 'flac',
+  title: 'Sample Track',
+  artist: 'Sample Artist',
+  album: 'Sample Album',
+  albumArtist: 'Sample Album Artist',
+  genre: 'Ambient',
+  year: 2024,
+  trackNumber: 1,
+  durationMs: 215000,
+  bitrateKbps: 880,
+  sampleRateHz: 44100,
+  isFavorite: false,
+  addedAt: BigInt.from(1735689600),
+  updatedAt: BigInt.from(1735689600),
+);
+
+class FakeLibraryRepository implements LibraryRepository {
+  FakeLibraryRepository({List<rust.SongRow>? songs})
+    : _songs = List<rust.SongRow>.of(songs ?? [fakeSong]);
+
+  final List<rust.SongRow> _songs;
+
+  @override
+  Future<rust.LibraryScanReport> scanFolder(
+    String rootPath, {
+    bool force = false,
+  }) async {
+    return rust.LibraryScanReport(
+      rootPath: rootPath,
+      scanned: _songs.length,
+      added: _songs.length,
+      updated: 0,
+      removed: 0,
+      skipped: 0,
+      failed: 0,
+      durationMs: BigInt.from(12),
+      errors: const [],
+    );
+  }
+
+  @override
+  Future<rust.LibraryScanReport> importFiles(List<String> paths) async {
+    return rust.LibraryScanReport(
+      rootPath: paths.isEmpty ? '' : paths.first,
+      scanned: paths.length,
+      added: paths.length,
+      updated: 0,
+      removed: 0,
+      skipped: 0,
+      failed: 0,
+      durationMs: BigInt.from(12),
+      errors: const [],
+    );
+  }
+
+  @override
+  rust.LibraryStats stats() {
+    return rust.LibraryStats(
+      trackCount: _songs.length,
+      albumCount: _songs.isEmpty ? 0 : 1,
+      artistCount: _songs.isEmpty ? 0 : 1,
+      genreCount: _songs.isEmpty ? 0 : 1,
+      totalBytes: BigInt.from(1048576 * _songs.length),
+      favoriteCount: _songs.where((song) => song.isFavorite).length,
+      lastScanAt: BigInt.from(1735689600),
+    );
+  }
+
+  @override
+  rust.SongPage songs({
+    String? search,
+    String sort = 'title',
+    bool favoriteOnly = false,
+    int limit = 200,
+    int offset = 0,
+  }) {
+    var rows = _songs.where((song) {
+      if (favoriteOnly && !song.isFavorite) return false;
+      if (search == null || search.isEmpty) return true;
+      final needle = search.toLowerCase();
+      return [song.title, song.artist, song.album, song.fileName]
+          .whereType<String>()
+          .any((value) => value.toLowerCase().contains(needle));
+    }).toList();
+    if (sort == 'artist') {
+      rows.sort((a, b) => (a.artist ?? '').compareTo(b.artist ?? ''));
+    }
+    return rust.SongPage(
+      total: rows.length,
+      items: rows.skip(offset).take(limit).toList(),
+    );
+  }
+
+  @override
+  List<rust.AlbumRow> albums() {
+    if (_songs.isEmpty) return const [];
+    return [
+      rust.AlbumRow(
+        id: 1,
+        title: 'Sample Album',
+        albumArtist: 'Sample Album Artist',
+        trackCount: _songs.length,
+        year: 2024,
+      ),
+    ];
+  }
+
+  @override
+  List<rust.ArtistRow> artists() {
+    if (_songs.isEmpty) return const [];
+    return [
+      rust.ArtistRow(
+        id: 1,
+        name: 'Sample Artist',
+        trackCount: _songs.length,
+        albumCount: 1,
+      ),
+    ];
+  }
+
+  @override
+  List<rust.GenreRow> genres() {
+    if (_songs.isEmpty) return const [];
+    return [rust.GenreRow(id: 1, name: 'Ambient', trackCount: _songs.length)];
+  }
+
+  @override
+  List<rust.FolderRow> folders() {
+    if (_songs.isEmpty) return const [];
+    return [
+      rust.FolderRow(
+        id: 1,
+        path: 'C:\\Music\\Sample Artist\\Sample Album',
+        fileCount: _songs.length,
+      ),
+    ];
+  }
+
+  @override
+  List<rust.SongRow> albumTracks(int albumId) => _songs;
+
+  @override
+  bool setFavorite(int fileId, bool favorite) => favorite;
+
+  @override
+  bool removeFolder(int folderId) => true;
 }
 
 rust.AudioProbe buildProbe({

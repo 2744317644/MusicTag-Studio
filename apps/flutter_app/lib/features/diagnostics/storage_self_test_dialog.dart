@@ -20,7 +20,9 @@ class StorageSelfTestDialog extends StatelessWidget {
         color: statusColor,
         size: 34,
       ),
-      title: Text(report.passed ? 'Storage safety verified' : 'Self-test failed'),
+      title: Text(
+        report.passed ? 'Storage safety verified' : 'Self-test failed',
+      ),
       content: SizedBox(
         width: 520,
         child: SingleChildScrollView(
@@ -74,16 +76,16 @@ class _StepRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(
+          alpha: 0.35,
+        ),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
-            step.passed
-                ? Icons.check_circle_rounded
-                : Icons.cancel_rounded,
+            step.passed ? Icons.check_circle_rounded : Icons.cancel_rounded,
             size: 19,
             color: step.passed
                 ? const Color(0xFF2FBF71)

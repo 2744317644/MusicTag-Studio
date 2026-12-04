@@ -1,9 +1,15 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/engine/core_engine.dart';
+import '../core/utils/formatters.dart';
+import '../data/library_repository.dart';
+import '../features/library/song_list.dart';
 import '../features/shared/empty_state.dart';
+import '../src/rust/api.dart' as rust;
 import 'destinations.dart';
 
 class AppShell extends ConsumerWidget {
@@ -279,6 +285,166 @@ class _SidebarTile extends StatelessWidget {
   }
 }
 
+class _SelectedTrack extends ConsumerWidget {
+  const _SelectedTrack({required this.song});
+
+  final rust.SongRow song;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final cover = song.artworkPath == null ? null : File(song.artworkPath!);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AspectRatio(
+          aspectRatio: 1,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: cover != null && cover.existsSync()
+                ? Image.file(cover, fit: BoxFit.cover)
+                : Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          theme.colorScheme.primaryContainer,
+                          theme.colorScheme.tertiaryContainer,
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.album_rounded,
+                      size: 74,
+                      color: theme.colorScheme.onPrimaryContainer.withValues(
+                        alpha: 0.5,
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          songDisplayTitle(song),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          [song.artist, song.album].whereType<String>().join(' · '),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            IconButton.filledTonal(
+              tooltip: song.isFavorite ? 'Remove favorite' : 'Add favorite',
+              onPressed: () async {
+                final repository = await ref.read(
+                  libraryRepositoryProvider.future,
+                );
+                repository.setFavorite(song.id, !song.isFavorite);
+                ref.read(libraryRevisionProvider.notifier).bump();
+              },
+              icon: Icon(
+                song.isFavorite
+                    ? Icons.favorite_rounded
+                    : Icons.favorite_border_rounded,
+                size: 19,
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: () =>
+                  ref.read(selectedSongProvider.notifier).select(null),
+              child: const Text('Clear'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _InspectorRow(label: 'Format', value: song.formatId.toUpperCase()),
+        _InspectorRow(
+          label: 'Duration',
+          value: formatDuration(
+            song.durationMs == null ? null : BigInt.from(song.durationMs!),
+          ),
+        ),
+        _InspectorRow(label: 'Bitrate', value: formatBitrate(song.bitrateKbps)),
+        _InspectorRow(
+          label: 'Sample rate',
+          value: formatSampleRate(song.sampleRateHz),
+        ),
+        if (song.year != null)
+          _InspectorRow(label: 'Year', value: '${song.year}'),
+        if (song.trackNumber != null)
+          _InspectorRow(label: 'Track', value: '${song.trackNumber}'),
+        if (song.genre != null)
+          _InspectorRow(label: 'Genre', value: song.genre!),
+        const SizedBox(height: 8),
+        SelectableText(
+          song.path,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Tag editing for this track arrives in Phase 4, using the same '
+          'verified write pipeline as the engine.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            height: 1.4,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _InspectorRow extends StatelessWidget {
+  const _InspectorRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 92,
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _InspectorPanel extends ConsumerWidget {
   const _InspectorPanel();
 
@@ -287,6 +453,7 @@ class _InspectorPanel extends ConsumerWidget {
     final theme = Theme.of(context);
     final info = ref.watch(coreInfoProvider);
     final formats = ref.watch(engineFormatsProvider);
+    final song = ref.watch(selectedSongProvider);
 
     return Container(
       color: theme.colorScheme.surface,
@@ -298,10 +465,7 @@ class _InspectorPanel extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    'Inspector',
-                    style: theme.textTheme.titleMedium,
-                  ),
+                  child: Text('Inspector', style: theme.textTheme.titleMedium),
                 ),
                 Icon(
                   Icons.tune_rounded,
@@ -311,44 +475,51 @@ class _InspectorPanel extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 18),
-            AspectRatio(
-              aspectRatio: 1,
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
-                      theme.colorScheme.tertiaryContainer.withValues(alpha: 0.35),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+            if (song == null) ...[
+              AspectRatio(
+                aspectRatio: 1,
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        theme.colorScheme.primaryContainer.withValues(
+                          alpha: 0.5,
+                        ),
+                        theme.colorScheme.tertiaryContainer.withValues(
+                          alpha: 0.35,
+                        ),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(22),
                   ),
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: Icon(
-                  Icons.album_rounded,
-                  size: 74,
-                  color: theme.colorScheme.onPrimaryContainer.withValues(
-                    alpha: 0.45,
+                  child: Icon(
+                    Icons.album_rounded,
+                    size: 74,
+                    color: theme.colorScheme.onPrimaryContainer.withValues(
+                      alpha: 0.45,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              'No track selected',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleSmall,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Select a song in your library to inspect and edit its tags here.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                height: 1.45,
+              const SizedBox(height: 18),
+              Text(
+                'No track selected',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleSmall,
               ),
-            ),
+              const SizedBox(height: 6),
+              Text(
+                'Select a song in your library to inspect and edit its tags here.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.45,
+                ),
+              ),
+            ] else
+              _SelectedTrack(song: song),
             const SizedBox(height: 24),
             const Divider(),
             const SizedBox(height: 18),
@@ -425,8 +596,7 @@ class _InspectorPanel extends ConsumerWidget {
               compact: true,
               icon: Icons.verified_user_outlined,
               title: 'Safe writes',
-              message:
-                  'Replacements are verified byte-for-byte and keep a rollback copy.',
+              message: 'Replacements are verified byte-for-byte and keep a rollback copy.',
             ),
           ],
         ),
