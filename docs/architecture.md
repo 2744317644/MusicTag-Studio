@@ -78,7 +78,7 @@ MP4 `covr` 不保存图片类型/描述，因此 M4A 读回为 `Other` + 空描�
 
 ### 格式兼容边界（Lofty 0.25.5）
 
-MP3 / FLAC / M4A / OGG / OPUS / WAV / APE / AAC 均可读取；Phase 2 写入仅开放 MP3、FLAC、M4A，其余在 `edit_tags` 入口返回 `E_UNSUPPORTED_FORMAT`。部分容器对非主标签标准只读（例如 FLAC 内嵌 ID3v2），任何不支持字段都显式报错，不静默丢弃。完整矩阵见 `docs/phase-2-report.md`。
+MP3 / FLAC / M4A / OGG / OPUS / WAV / APE / AAC 均可读取；写入已开放 MP3、FLAC、M4A、OGG、OPUS、WAV、AAC 七种真实样本验证的格式，APE 在 `edit_tags` 入口返回 `E_UNSUPPORTED_FORMAT`。部分容器对非主标签标准只读（例如 FLAC 内嵌 ID3v2），任何不支持字段都显式报错，不静默丢弃。完整矩阵见 `docs/phase-2-report.md`。
 
 ## 4. 安全写入事务
 

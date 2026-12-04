@@ -236,12 +236,12 @@ void main() {
       artworkDir: artworkDir,
       force: false,
     );
-    expect(first.added, 3);
+    expect(first.added, 7);
     expect(first.failed, 0);
-    expect(first.scanned, 3);
+    expect(first.scanned, 7);
 
     final stats = rust.libraryStats(dbPath: dbPath);
-    expect(stats.trackCount, 3);
+    expect(stats.trackCount, 7);
     expect(stats.totalBytes.toInt(), greaterThan(0));
 
     final search = rust.librarySongs(
@@ -252,11 +252,11 @@ void main() {
       limit: 20,
       offset: 0,
     );
-    expect(search.total, 3);
-    expect(search.items, hasLength(3));
+    expect(search.total, 7);
+    expect(search.items, hasLength(7));
     expect(
       search.items.map((song) => song.formatId).toSet(),
-      containsAll(<String>['mp3', 'flac', 'm4a']),
+      containsAll(<String>['mp3', 'flac', 'm4a', 'ogg', 'opus', 'wav', 'aac']),
     );
 
     final second = await rust.libraryScan(
@@ -265,7 +265,7 @@ void main() {
       artworkDir: artworkDir,
       force: false,
     );
-    expect(second.skipped, 3);
+    expect(second.skipped, 7);
     expect(second.updated, 0);
 
     final song = search.items.first;
@@ -369,3 +369,4 @@ void main() {
     expect(report.durationMs.toInt(), greaterThanOrEqualTo(0));
   });
 }
+

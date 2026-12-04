@@ -70,7 +70,7 @@ Flutter：
 
 ```text
 cargo test -p music_core
-  → 13 unit + 3 library + 12 tag_write = 28 passed
+  → 13 unit + 3 library + 13 tag_write = 29 passed
 
 cargo fmt -p music_core
 
@@ -107,7 +107,7 @@ scripts/package_windows.ps1
 ## 已知问题 / 边界
 
 - M4A `covr` 无法保留图片类型与描述，读回为 `Other`；已在验证逻辑中按格式放宽。
-- OGG/OPUS/WAV/APE/AAC 当前只读；写入返回 `E_UNSUPPORTED_FORMAT`。
+- OGG/OPUS/WAV/AAC 已扩展为可写（真实样本验证）；APE 当前只读，写入返回 `E_UNSUPPORTED_FORMAT`。
 - 批量操作逐文件执行，超大库的批处理可能耗时；UI 已禁用重复提交并显示进度。
 - 编辑器保存后重新读取标签；若外部程序在保存瞬间改写文件，冲突检测会拒绝并保留原文件。
 

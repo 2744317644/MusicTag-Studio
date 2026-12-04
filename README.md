@@ -18,14 +18,14 @@
 | Material 3 明暗主题、桌面三栏 / 移动端底部导航 | ✅ |
 | 平台文件选择抽象（file_picker 13） | ✅ Windows 已验证 |
 | Rust 元数据探测（Lofty，8 种格式） | ✅ Windows 已验证 |
-| MP3 / FLAC / M4A 标签写入 + 封面读写 | ✅ 真实样本测试 |
+| MP3 / FLAC / M4A / OGG / OPUS / WAV / AAC 标签写入 + 封面读写 | ✅ 真实样本测试 |
 | 写入校验、冲突检测、备份、回滚 | ✅ Windows 已验证 |
 | SQLite 音乐库、增量扫描、搜索/排序/筛选、多字段聚合 | ✅ Windows 已验证 |
 | 单曲标签编辑器、批量编辑、编辑历史回滚 | ✅ Windows 已验证 |
 | 在线元数据（MusicBrainz / Cover Art Archive） | ⏳ Phase 5 |
 | Android / iOS 构建验证 | ⏳ 缺少 Android SDK / macOS |
 
-> 说明：Android 与 iOS 工程和 FFI 接入已生成，但此开发机没有 Android SDK 与 macOS，尚未构建验证，不能标记为“已完成”。Windows 的 8 项集成测试为真实 FFI + 真实文件 / 真实 SQLite 调用；Rust 的 28 项测试（含 12 项真实格式写入测试）与 Flutter 的 16 项组件测试全部通过。
+> 说明：Android 与 iOS 工程和 FFI 接入已生成，Windows 端已实际构建与验证；Android/iOS 安装包由 GitHub Actions 构建（见 `.github/workflows/build.yml`）。Windows 的 8 项集成测试为真实 FFI + 真实文件 / 真实 SQLite 调用；Rust 的 29 项测试（含 13 项真实格式写入测试）与 Flutter 的 16 项组件测试全部通过。
 
 ![MusicTag Studio Windows 主界面](docs/screenshots/windows-home.png)
 
@@ -95,7 +95,7 @@ flutter_rust_bridge_codegen generate
 ## 测试
 
 ```powershell
-# Rust：13 个单元测试 + 11 个真实格式写入测试 + 3 个音乐库测试
+# Rust：13 个单元测试 + 13 个真实格式写入测试 + 3 个音乐库测试
 cargo test -p music_core
 
 # Flutter 静态检查 + 单元/Widget 测试（16 个）
@@ -108,7 +108,7 @@ flutter test
 flutter test integration_test/core_engine_test.dart -d windows
 ```
 
-真实样本位于 `test_assets/samples/`（MP3/FLAC/M4A + PNG/JPEG 封面），由
+真实样本位于 `test_assets/samples/`（MP3/FLAC/M4A/OGG/OPUS/WAV/AAC + PNG/JPEG 封面），由
 `scripts/generate_test_assets.py` 生成；每个写入测试先把样本复制到临时目录，不会修改仓库样本。
 
 ## 数据安全设计（已实现底层）
@@ -158,7 +158,7 @@ Phase 2 的标签/封面写入已复用该管线：先写同格式临时副本�
 - **MP3**：ID3v2.4 默认，保留源文件 ID3v2.3；ID3v1-only 自动升级。
 - **FLAC**：Vorbis Comments；多值、Rating、BPM 文本。
 - **M4A**：ilst；多值与 Rating 可用；`covr` 不保存封面类型/描述（格式限制）。
-- 其余 OGG/OPUS/WAV/APE/AAC 当前只读，写入会返回 `E_UNSUPPORTED_FORMAT`。
+- 其余 OGG/OPUS/WAV/AAC 均可写入；APE 当前只读，写入会返回 `E_UNSUPPORTED_FORMAT`。
 - 未选择的字段不覆盖；未知/未修改标签项保留；自定义新键写入尚未开放。
 
 完整矩阵与边界见 [Phase 2 报告](docs/phase-2-report.md)。

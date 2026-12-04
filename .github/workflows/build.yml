@@ -1,0 +1,134 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Flutter analyze and tests
+        working-directory: apps/flutter_app
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Rust tests
+        run: cargo test -p music_core
+      - name: Build and package
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File scripts/package_windows.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: dist/MusicTagStudio-*-windows-x64.zip
+          if-no-files-found: error
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: android-actions/setup-android@v3
+      - name: Build release APK
+        working-directory: apps/flutter_app
+        run: |
+          flutter pub get
+          flutter build apk --release
+      - name: Rename APK
+        run: |
+          mkdir -p dist
+          cp apps/flutter_app/build/app/outputs/flutter-apk/app-release.apk \
+             dist/MusicTagStudio-0.1.0-android-arm64.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release
+          path: dist/MusicTagStudio-0.1.0-android-arm64.apk
+          if-no-files-found: error
+
+  ios:
+    name: iOS (unsigned)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build unsigned app
+        working-directory: apps/flutter_app
+        run: |
+          flutter pub get
+          flutter build ios --release --no-codesign
+      - name: Zip .app
+        run: |
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent \
+            apps/flutter_app/build/ios/iphoneos/Runner.app \
+            dist/MusicTagStudio-0.1.0-ios-unsigned.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-release
+          path: dist/MusicTagStudio-0.1.0-ios-unsigned.zip
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: List release assets
+        run: find artifacts -type f -maxdepth 3 -print
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          body: |
+            MusicTag Studio 0.1.0 — Phase 1–4 (offline tag engine, SQLite library,
+            tag editor, batch editing, verified history rollback).
+
+            Assets:
+            - Windows x64 portable bundle (unzip and run music_tag_studio.exe).
+            - Android release APK (signed with the debug key for this preview).
+            - iOS unsigned Runner.app archive (requires signing with your own
+              Apple developer identity before installing on a device).
+
+            Android/iOS builds are produced by GitHub Actions; Windows is also
+            built and verified locally. The iOS artifact is intentionally
+            unsigned because no Apple signing certificate is stored in CI.
+          files: |
+            artifacts/windows-release/*.zip
+            artifacts/android-release/*.apk
+            artifacts/ios-release/*.zip

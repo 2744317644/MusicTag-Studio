@@ -29,7 +29,15 @@ use crate::formats::AudioFormat;
 use crate::metadata::read_probe;
 use crate::transaction;
 
-const WRITE_FORMATS: [AudioFormat; 3] = [AudioFormat::Mp3, AudioFormat::Flac, AudioFormat::M4a];
+const WRITE_FORMATS: [AudioFormat; 7] = [
+    AudioFormat::Mp3,
+    AudioFormat::Flac,
+    AudioFormat::M4a,
+    AudioFormat::Ogg,
+    AudioFormat::Opus,
+    AudioFormat::Wav,
+    AudioFormat::Aac,
+];
 
 const TEXT_FIELDS: [&str; 11] = [
     "title",
@@ -794,9 +802,9 @@ fn supported_fields() -> Vec<&'static str> {
 
 fn default_tag_type(format: AudioFormat) -> TagType {
     match format {
-        AudioFormat::Mp3 | AudioFormat::Wav => TagType::Id3v2,
+        AudioFormat::Mp3 | AudioFormat::Wav | AudioFormat::Aac => TagType::Id3v2,
         AudioFormat::Flac | AudioFormat::Ogg | AudioFormat::Opus => TagType::VorbisComments,
-        AudioFormat::M4a | AudioFormat::Aac => TagType::Mp4Ilst,
+        AudioFormat::M4a => TagType::Mp4Ilst,
         AudioFormat::Ape => TagType::Ape,
     }
 }

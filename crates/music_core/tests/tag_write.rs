@@ -1,8 +1,8 @@
 //! Real-file integration tests for the Phase 2 tag/artwork writer.
 //!
-//! The fixtures are actual MP3/FLAC/M4A files encoded by FFmpeg (via PyAV),
-//! stored in `test_assets/samples`. Every test edits a temporary copy and reads
-//! the result back through Lofty, exercising the full transaction pipeline.
+//! The fixtures are actual audio files encoded by FFmpeg (via PyAV), stored in
+//! `test_assets/samples` (MP3/FLAC/M4A/OGG/OPUS/WAV/AAC), plus DSD-free APEv2
+//! coverage deferred until an encoder fixture is available.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,6 +15,7 @@ use music_core::api::{ArtworkEdit, BatchEditRequest, TagEditRequest, TagFieldVal
 use music_core::error::CoreError;
 use music_core::library::history::{list_history, record_edit, undo_edit};
 use music_core::metadata::batch::batch_edit;
+use music_core::metadata::read_probe;
 use music_core::metadata::write::edit_tags;
 use music_core::transaction;
 use tempfile::TempDir;
@@ -261,20 +262,20 @@ fn stale_expected_hash_aborts_without_touching_the_file() {
 #[test]
 fn unsupported_format_and_unknown_fields_are_rejected() {
     let dir = tempfile::tempdir().unwrap();
-    let ogg = dir.path().join("silence.ogg");
+    let ape = dir.path().join("silence.ape");
     // Only the extension is inspected before the write is rejected, so the
     // payload can be any existing audio file.
-    fs::copy(samples_dir().join("silence.flac"), &ogg).unwrap();
+    fs::copy(samples_dir().join("silence.flac"), &ape).unwrap();
 
     let request = TagEditRequest {
-        path: ogg.to_string_lossy().to_string(),
+        path: ape.to_string_lossy().to_string(),
         expected_sha256: None,
         updates: vec![field("title", "x")],
         artwork: Vec::new(),
         create_backup: false,
         backup_dir: None,
     };
-    let error = edit_tags(&request).expect_err("ogg write disabled");
+    let error = edit_tags(&request).expect_err("ape write disabled");
     assert!(matches!(error, CoreError::UnsupportedFormat(_)));
 
     let fixture = Fixture::new("silence.mp3");
@@ -430,7 +431,15 @@ fn upgrades_an_id3v1_only_file_with_a_writable_id3v2_tag() {
 
 #[test]
 fn multi_value_artists_roundtrip_where_the_format_allows_it() {
-    for sample in ["silence.mp3", "silence.flac", "silence.m4a"] {
+    for sample in [
+        "silence.mp3",
+        "silence.flac",
+        "silence.m4a",
+        "silence.ogg",
+        "silence.opus",
+        "silence.wav",
+        "silence.aac",
+    ] {
         let fixture = Fixture::new(sample);
         let mut edit = request(&fixture);
         edit.updates = vec![multi("artist", &["Alpha", "Beta"])];
@@ -443,8 +452,44 @@ fn multi_value_artists_roundtrip_where_the_format_allows_it() {
 }
 
 #[test]
+fn artwork_roundtrip_in_every_writable_format() {
+    let cover = fs::read(samples_dir().join("cover.png")).expect("cover.png");
+    for sample in [
+        "silence.mp3",
+        "silence.flac",
+        "silence.m4a",
+        "silence.ogg",
+        "silence.opus",
+        "silence.wav",
+        "silence.aac",
+    ] {
+        let fixture = Fixture::new(sample);
+        let mut edit = request(&fixture);
+        edit.artwork = vec![picture()];
+        edit_tags(&edit).unwrap_or_else(|error| panic!("{sample}: {error}"));
+
+        let probe = read_probe(&fixture.path).unwrap_or_else(|error| panic!("{sample}: {error}"));
+        assert_eq!(probe.artwork.len(), 1, "{sample}");
+        let bytes = music_core::metadata::write::read_artwork(&fixture.path, 0)
+            .unwrap_or_else(|error| panic!("{sample}: {error}"));
+        assert_eq!(bytes, cover, "{sample}");
+        if sample != "silence.m4a" {
+            assert_eq!(probe.artwork[0].picture_type, "CoverFront", "{sample}");
+        }
+    }
+}
+
+#[test]
 fn core_fields_roundtrip_in_every_writable_format() {
-    for sample in ["silence.mp3", "silence.flac", "silence.m4a"] {
+    for sample in [
+        "silence.mp3",
+        "silence.flac",
+        "silence.m4a",
+        "silence.ogg",
+        "silence.opus",
+        "silence.wav",
+        "silence.aac",
+    ] {
         let fixture = Fixture::new(sample);
         let mut edit = request(&fixture);
         edit.updates = vec![
