@@ -1,0 +1,131 @@
+# MusicTag Studio 架构设计
+
+版本：Phase 1 落地版（2026-12-04）
+原则：Offline first · Local first · Cross platform · Data safety
+
+## 1. 总体分层
+
+```
+Flutter UI (Material 3 / Riverpod / go_router)
+        │  CoreEngine 抽象接口
+        ▼
+flutter_rust_bridge 2.13（生成 Dart ↔ Rust 绑定）
+        │
+        ▼
+music_core (Rust crate)
+  ├─ api          仅暴露 FFI DTO 与 5 个入口
+  ├─ formats      扩展名 / Lofty FileType → AudioFormat
+  ├─ metadata     Lofty Probe 读取，保留原始标签键值
+  ├─ transaction  哈希、备份、临时写入、冲突检测、回滚
+  └─ error        统一错误码（E_*）
+        │
+        ├─ 本地文件（Windows 路径 / SAF URI / Security-Scoped URL）
+        └─ SQLite 音乐库（Phase 3，Drift）
+```
+
+设计约束：
+
+- 标签规则只存在于 Rust，Dart 不复制一套元数据逻辑。
+- Rust 领域模块（formats/metadata/transaction）不依赖 Flutter，可 `cargo test` 独立验证。
+- 生成目录 `apps/flutter_app/lib/src/rust/` 与 `crates/music_core/src/frb_generated.rs` 禁止手改。
+
+## 2. FFI 表面（当前）
+
+| 函数 | 同步 | 说明 |
+| --- | --- | --- |
+| `coreInfo()` | ✅ | 版本、引擎名、平台、架构、构建 profile |
+| `formatCatalog()` | ✅ | 8 种格式的 id/label/extensions |
+| `acceptedExtensions()` | ✅ | 文件选择器允许的扩展名 |
+| `probeAudioFile(path)` | ❌ | 读取真实文件：技术属性、标签、封面、警告 |
+| `inspectFile(path)` | ❌ | 文件快照：大小、mtime、SHA-256 |
+| `runStorageSelfTest()` | ✅ | 在临时目录执行真实写入/校验/冲突回滚自检 |
+
+错误以 `"E_XXX: message"` 字符串跨 FFI，Dart 侧可直接展示，后续可映射为本地化文案。
+
+## 3. 元数据读取
+
+`metadata::read_probe` 使用 Lofty `Probe::open(...).guess_file_type().read()`：
+
+- 技术属性：时长、码率、采样率、位深、声道。
+- 主标签（首个非空）：标题/艺术家/专辑/流派/年份/音轨/碟片/注释。
+- 扩展字段：Album Artist、Composer、Conductor、Publisher、Copyright、Lyrics、ISRC、Grouping、Encoder、BPM、Compilation。
+- 所有原始标签项按 `map_key` + `Debug key` 输出，未知字段不丢弃。
+- 内嵌图片输出 MIME、类型、描述、字节数；不把大图跨 FFI 传给 UI。
+- 警告：无标签、仅 ID3v1（建议升级到 ID3v2）。
+
+### 格式兼容边界（Lofty 0.25.5）
+
+MP3 / FLAC / M4A / OGG / OPUS / WAV / APE / AAC 均支持读写；部分容器对某些标签标准的支持是只读的（例如 FLAC 中 ID3v2）。Phase 2 会建立逐格式读写矩阵与真实样本测试，任何不支持字段必须显式报告，不静默丢弃。
+
+## 4. 安全写入事务
+
+`transaction::replace_bytes_checked(path, bytes, expected)`：
+
+1. 拒绝符号链接；校验目标存在且为普通文件。
+2. 记录原文件快照（size / mtime / SHA-256）。
+3. 同目录创建回滚副本；可选持久备份（默认开启，写入后校验哈希）。
+4. 写临时文件 → `sync_all` → 重读哈希校验。
+5. 再次快照原文件；与调用方 `expected` 不一致 → `E_CONFLICT`（防止覆盖外部修改）。
+6. rename 替换（Windows 对 PermissionDenied / Interrupted 重试 4 次）。
+7. 写后重新读取目标哈希；不一致则用回滚副本恢复并返回 `E_VERIFICATION`。
+8. 返回 `TransactionReport`（transaction_id、字节数、SHA-256、备份路径、verified）。
+
+平台没有原子 rename 时，同目录回滚副本 + 写后校验作为回退；任何中间失败都不留下半写文件。
+
+## 5. 平台文件访问
+
+Dart `PlatformFileAccess` 统一选择器，返回 `PickedAudioFile{uri, name, path?, sizeBytes}`：
+
+- Windows：选择器返回普通路径，Rust 直接读写。
+- Android：Storage Access Framework 文档 URI，需要持久化授权；`path == null` 时 UI 明确提示，Phase 3 通过平台通道读取文档描述符（不绕过 SAF）。
+- iOS：UIDocumentPicker + Security-Scoped Resource；Phase 3 在 Swift 平台插件中配对 `startAccessingSecurityScopedResource` / `stop...`，禁止假设普通路径可用。
+
+已知限制：本阶段只实现“选择 + 读取标签”，尚未持久化目录授权；批量写入前必须完成授权生命周期管理。
+
+## 6. 数据库（Phase 3 计划）
+
+SQLite（Drift），与音乐文件分离，可随时重建：
+
+- `music_files`（路径/URI、格式、大小、mtime、指纹、标签外键）
+- `albums`、`artists`、`genres`、`artworks`、`folders`
+- `scan_history`（增量扫描游标）、`edit_history`、`batch_jobs`
+- `online_cache`、`favorites`、`app_settings`
+
+索引：`music_files(path)` 唯一、`(album_id, disc, track)`、`artists(name)`；外键开启；schema 版本 + 迁移测试。扫描使用 mtime + size + 可选哈希做增量，检测外部修改。
+
+## 7. 在线服务（Phase 5）
+
+Provider Adapter：`MetadataProvider` 接口 + MusicBrainz / Cover Art Archive 实现。
+
+- 独立开关，默认关闭或显式启用。
+- 统一 User-Agent、限流（MusicBrainz 1 req/s）、指数退避、超时、取消。
+- 响应写入 `online_cache`（带 TTL），断网走缓存/明确提示。
+- 任何在线结果必须经用户逐字段确认后才进入写入队列。
+
+## 8. UI 结构
+
+- 桌面 ≥900px：左侧导航（252px）+ 内容 + 右侧检查器（≥1240px）。
+- 移动：NavigationBar（Home / Library / Search / Batch / Settings）。
+- 主题：Material 3，seed `#7C5CFF`，深浅色持久化到 SharedPreferences。
+- 页面：Home、All Songs、Albums/Artists/Genres/Folders/Recently/Favorites 占位、Search、Batch、Settings。
+- Settings 内置真实诊断：引擎信息、格式目录、文件选择 + 标签读取、存储安全自检。
+
+## 9. 分阶段路线
+
+| Phase | 内容 | 验收 |
+| --- | --- | --- |
+| 1 ✅ | 工程、FFI、主题、导航、文件选择、读取/事务验证 | Windows 构建 + 4 项真实集成测试 |
+| 2 | MP3/FLAC/M4A 标签写入、封面读写、格式矩阵测试 | 真实文件改后重读一致 |
+| 3 | 导入、扫描、SQLite 索引、聚合、搜索 | 可建立并浏览本地库 |
+| 4 | 单曲/批量编辑、封面、预览、历史 | 安全完成真实编辑 |
+| 5 | MusicBrainz / Cover Art Archive、匹配、缓存 | 断网不影响核心 |
+| 6 | 文件名↔标签、批量重命名、规范化 | 预览 + 冲突策略 |
+| 7 | 三端文件访问、权限失效、后台恢复、长任务 | 三端实机验证 |
+| 8 | 自动化/UI/完整性/性能测试、安装包、发布文档 | 三端可构建发布 |
+
+## 10. 已知风险
+
+- Android SAF 与 iOS Security-Scoped 路径不能直接交给 Rust，需要平台通道传递文件描述符或临时物化副本；必须在 Phase 3/7 设计清楚，避免“先复制整库”的性能陷阱。
+- Lofty 对个别格式的标签标准存在只读边界，Phase 2 用真实样本建立矩阵。
+- 大文件/大封面跨 FFI 传输需分块或文件句柄方案，当前只传元数据。
+- Windows 构建依赖 cargokit 的绝对 manifest 路径修正（见 `windows/CMakeLists.txt`），升级插件时需回归。

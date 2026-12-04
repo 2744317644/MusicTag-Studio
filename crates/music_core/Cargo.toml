@@ -1,0 +1,24 @@
+[package]
+name = "music_core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "MusicTag Studio core engine: audio tag parsing, safe file transactions, library scanning"
+
+[lib]
+name = "music_core"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+flutter_rust_bridge = "=2.13.0"
+anyhow = "1.0"
+thiserror = "2.0"
+serde = { version = "1.0", features = ["derive"] }
+lofty = "0.25.5"
+sha2 = "0.10"
+tempfile = "3.27"
+uuid = { version = "1.29", features = ["v4"] }
+
+[dev-dependencies]
+tempfile = "3.27"

@@ -1,0 +1,38 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+*.iml
+**/build/
+apps/flutter_app/windows/flutter/ephemeral/
+apps/flutter_app/android/.gradle/
+apps/flutter_app/ios/Pods/
+apps/flutter_app/ios/.symlinks/
+apps/flutter_app/ios/Flutter/ephemeral/
+
+# Rust
+target/
+**/*.rs.bk
+
+# 本地日志与临时产物
+*.log
+build_windows*.log
+integration_test.log
+.phases/
+
+# IDE / OS
+.idea/
+.vscode/
+*.suo
+*.user
+.DS_Store
+Thumbs.db
+
+# 本地数据库/备份（运行期产物）
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+backups/
