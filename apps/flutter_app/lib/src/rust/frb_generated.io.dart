@@ -25,6 +25,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  ArtworkEdit dco_decode_artwork_edit(dynamic raw);
+
+  @protected
   ArtworkInfo dco_decode_artwork_info(dynamic raw);
 
   @protected
@@ -35,6 +38,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool dco_decode_box_autoadd_bool(dynamic raw);
+
+  @protected
+  TagEditRequest dco_decode_box_autoadd_tag_edit_request(dynamic raw);
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
@@ -58,6 +64,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<ArtworkEdit> dco_decode_list_artwork_edit(dynamic raw);
+
+  @protected
   List<ArtworkInfo> dco_decode_list_artwork_info(dynamic raw);
 
   @protected
@@ -68,6 +77,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SelfTestStep> dco_decode_list_self_test_step(dynamic raw);
+
+  @protected
+  List<TagDiff> dco_decode_list_tag_diff(dynamic raw);
+
+  @protected
+  List<TagFieldValue> dco_decode_list_tag_field_value(dynamic raw);
 
   @protected
   List<TagPair> dco_decode_list_tag_pair(dynamic raw);
@@ -94,6 +109,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StorageSelfTest dco_decode_storage_self_test(dynamic raw);
 
   @protected
+  TagDiff dco_decode_tag_diff(dynamic raw);
+
+  @protected
+  TagEditRequest dco_decode_tag_edit_request(dynamic raw);
+
+  @protected
+  TagEditResult dco_decode_tag_edit_result(dynamic raw);
+
+  @protected
+  TagFieldValue dco_decode_tag_field_value(dynamic raw);
+
+  @protected
   TagPair dco_decode_tag_pair(dynamic raw);
 
   @protected
@@ -112,6 +139,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  ArtworkEdit sse_decode_artwork_edit(SseDeserializer deserializer);
+
+  @protected
   ArtworkInfo sse_decode_artwork_info(SseDeserializer deserializer);
 
   @protected
@@ -122,6 +152,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  TagEditRequest sse_decode_box_autoadd_tag_edit_request(
+    SseDeserializer deserializer,
+  );
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
@@ -145,6 +180,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<ArtworkEdit> sse_decode_list_artwork_edit(SseDeserializer deserializer);
+
+  @protected
   List<ArtworkInfo> sse_decode_list_artwork_info(SseDeserializer deserializer);
 
   @protected
@@ -155,6 +193,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SelfTestStep> sse_decode_list_self_test_step(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<TagDiff> sse_decode_list_tag_diff(SseDeserializer deserializer);
+
+  @protected
+  List<TagFieldValue> sse_decode_list_tag_field_value(
     SseDeserializer deserializer,
   );
 
@@ -183,6 +229,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StorageSelfTest sse_decode_storage_self_test(SseDeserializer deserializer);
 
   @protected
+  TagDiff sse_decode_tag_diff(SseDeserializer deserializer);
+
+  @protected
+  TagEditRequest sse_decode_tag_edit_request(SseDeserializer deserializer);
+
+  @protected
+  TagEditResult sse_decode_tag_edit_result(SseDeserializer deserializer);
+
+  @protected
+  TagFieldValue sse_decode_tag_field_value(SseDeserializer deserializer);
+
+  @protected
   TagPair sse_decode_tag_pair(SseDeserializer deserializer);
 
   @protected
@@ -204,6 +262,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
+  void sse_encode_artwork_edit(ArtworkEdit self, SseSerializer serializer);
+
+  @protected
   void sse_encode_artwork_info(ArtworkInfo self, SseSerializer serializer);
 
   @protected
@@ -214,6 +275,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_tag_edit_request(
+    TagEditRequest self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
@@ -240,6 +307,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_artwork_edit(
+    List<ArtworkEdit> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_artwork_info(
     List<ArtworkInfo> self,
     SseSerializer serializer,
@@ -260,6 +333,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_self_test_step(
     List<SelfTestStep> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_tag_diff(List<TagDiff> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_tag_field_value(
+    List<TagFieldValue> self,
     SseSerializer serializer,
   );
 
@@ -289,6 +371,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     StorageSelfTest self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_tag_diff(TagDiff self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tag_edit_request(
+    TagEditRequest self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_tag_edit_result(TagEditResult self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tag_field_value(TagFieldValue self, SseSerializer serializer);
 
   @protected
   void sse_encode_tag_pair(TagPair self, SseSerializer serializer);

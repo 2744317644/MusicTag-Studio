@@ -3,26 +3,27 @@
 面向音乐收藏者的跨平台专业音乐标签编辑器与本地音乐库管理软件。
 
 - **Flutter + Dart**：Material 3、Riverpod、go_router，Windows / Android / iOS 共享 UI 代码。
-- **Rust `music_core`**：通过 `flutter_rust_bridge` 提供元数据读取、文件事务与校验写入。
+- **Rust `music_core`**：通过 `flutter_rust_bridge` 提供元数据读取/写入、封面读写、文件事务与校验。
 - **SQLite（规划中）**：Phase 3 建立本地音乐库索引。
 - **Offline first**：导入、浏览、标签读取/编辑、封面与批量操作不依赖网络。
 
 ## 当前状态
 
-**Phase 1（基础工程）已完成，Windows 端已实际构建与验证。**
+**Phase 1（基础工程）与 Phase 2（元数据引擎）已完成，Windows 端已实际构建与验证。**
 
 | 能力 | 状态 |
 | --- | --- |
 | Flutter 三端工程与 Rust workspace | ✅ |
-| flutter_rust_bridge FFI（6 个真实入口） | ✅ Windows 已验证 |
+| flutter_rust_bridge FFI（8 个真实入口） | ✅ Windows 已验证 |
 | Material 3 明暗主题、桌面三栏 / 移动端底部导航 | ✅ |
 | 平台文件选择抽象（file_picker 13） | ✅ Windows 已验证 |
 | Rust 元数据探测（Lofty，8 种格式） | ✅ Windows 已验证 |
-| 文件事务自检（哈希、临时文件、冲突检测、回滚） | ✅ Windows 已验证 |
-| 音乐库索引、标签写入、在线元数据 | ⏳ Phase 2–5 |
+| MP3 / FLAC / M4A 标签写入 + 封面读写 | ✅ 真实样本测试 |
+| 写入校验、冲突检测、备份、回滚 | ✅ Windows 已验证 |
+| 音乐库索引、单曲/批量编辑 UI、在线元数据 | ⏳ Phase 3–5 |
 | Android / iOS 构建验证 | ⏳ 缺少 Android SDK / macOS |
 
-> 说明：Android 与 iOS 工程和 FFI 接入已生成，但此开发机没有 Android SDK 与 macOS，尚未构建验证，不能标记为“已完成”。Windows 的 4 项集成测试为真实 FFI + 真实文件调用。
+> 说明：Android 与 iOS 工程和 FFI 接入已生成，但此开发机没有 Android SDK 与 macOS，尚未构建验证，不能标记为“已完成”。Windows 的 6 项集成测试为真实 FFI + 真实文件调用；Phase 2 的 11 项写入测试全部使用真实 MP3/FLAC/M4A 样本。
 
 ![MusicTag Studio Windows 主界面](docs/screenshots/windows-home.png)
 
@@ -92,7 +93,7 @@ flutter_rust_bridge_codegen generate
 ## 测试
 
 ```powershell
-# Rust 单元测试（13 个）
+# Rust：13 个单元测试 + 11 个真实格式写入测试
 cargo test -p music_core
 
 # Flutter 静态检查 + 单元/Widget 测试（11 个）
@@ -100,9 +101,12 @@ cd apps\flutter_app
 flutter analyze
 flutter test
 
-# Windows 真实 FFI 集成测试（4 个）：临时生成 WAV、探测、哈希、事务自检
+# Windows 真实 FFI 集成测试（6 个）：WAV 探测、哈希、MP3 写入、冲突拒绝、事务自检
 flutter test integration_test/core_engine_test.dart -d windows
 ```
+
+真实样本位于 `test_assets/samples/`（MP3/FLAC/M4A + PNG/JPEG 封面），由
+`scripts/generate_test_assets.py` 生成；每个写入测试先把样本复制到临时目录，不会修改仓库样本。
 
 ## 数据安全设计（已实现底层）
 
@@ -115,7 +119,18 @@ flutter test integration_test/core_engine_test.dart -d windows
 5. 重命名替换（Windows 重试），写后重新读取哈希；
 6. 失败时从同目录回滚副本恢复，可选持久备份。
 
-Phase 2 的标签写入将复用该管线，不另写一套 Dart 写入逻辑。
+Phase 2 的标签/封面写入已复用该管线：先写同格式临时副本，再用 Lofty 重新读取逐字段与封面比对，
+全部通过后才替换原文件；失败不会触碰原文件。
+
+## Phase 2 写入能力
+
+- **MP3**：ID3v2.4 默认，保留源文件 ID3v2.3；ID3v1-only 自动升级。
+- **FLAC**：Vorbis Comments；多值、Rating、BPM 文本。
+- **M4A**：ilst；多值与 Rating 可用；`covr` 不保存封面类型/描述（格式限制）。
+- 其余 OGG/OPUS/WAV/APE/AAC 当前只读，写入会返回 `E_UNSUPPORTED_FORMAT`。
+- 未选择的字段不覆盖；未知/未修改标签项保留；自定义新键写入尚未开放。
+
+完整矩阵与边界见 [Phase 2 报告](docs/phase-2-report.md)。
 
 ## 平台文件访问
 
@@ -131,3 +146,4 @@ Phase 2 的标签写入将复用该管线，不另写一套 Dart 写入逻辑。
 
 - [架构设计](docs/architecture.md)
 - [Phase 1 报告](docs/phase-1-report.md)
+- [Phase 2 报告](docs/phase-2-report.md)

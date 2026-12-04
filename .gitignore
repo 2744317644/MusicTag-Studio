@@ -21,6 +21,7 @@ target/
 build_windows*.log
 integration_test.log
 .phases/
+scripts/.pydeps/
 
 # IDE / OS
 .idea/

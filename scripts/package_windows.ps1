@@ -50,9 +50,10 @@ MusicTag Studio $Version (Windows x64)
 Do not move the exe out of this folder: it needs data\, flutter_windows.dll,
 music_core.dll and the bundled runtime DLLs.
 
-This is an early Phase 1 build: music import and tag editing are not part of
-this build yet. The app can read real audio tags from Settings > Test picker
-and run the Rust storage self-test.
+This is an early Phase 2 build. The Rust engine can read real audio tags and
+write MP3/FLAC/M4A tags and artwork; the library index and tag editor UI arrive
+in Phase 3/4. Settings > Test picker reads real tags, and the storage self-test
+exercises the transactional write path.
 "@ | Set-Content -Path (Join-Path $stage "README.txt") -Encoding UTF8
 
 if (Test-Path $zip) { Remove-Item -LiteralPath $zip -Force }

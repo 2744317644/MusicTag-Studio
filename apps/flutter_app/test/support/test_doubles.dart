@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:music_tag_studio/core/engine/core_engine.dart';
 import 'package:music_tag_studio/core/platform/file_access.dart';
 import 'package:music_tag_studio/src/rust/api.dart' as rust;
@@ -29,6 +31,16 @@ class FakeCoreEngine implements CoreEngine {
   @override
   Future<rust.AudioProbe> probe(String path) async {
     throw UnimplementedError('probe is not used by this test');
+  }
+
+  @override
+  Future<rust.TagEditResult> saveTagEdit(rust.TagEditRequest request) async {
+    throw UnimplementedError('saveTagEdit is not used by this test');
+  }
+
+  @override
+  Future<Uint8List> readArtwork(String path, int index) async {
+    throw UnimplementedError('readArtwork is not used by this test');
   }
 
   @override

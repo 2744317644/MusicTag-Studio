@@ -1,6 +1,6 @@
 # MusicTag Studio 架构设计
 
-版本：Phase 1 落地版（2026-12-04）
+版本：Phase 2 落地版（2026-12-04）
 原则：Offline first · Local first · Cross platform · Data safety
 
 ## 1. 总体分层
@@ -13,9 +13,9 @@ flutter_rust_bridge 2.13（生成 Dart ↔ Rust 绑定）
         │
         ▼
 music_core (Rust crate)
-  ├─ api          仅暴露 FFI DTO 与 5 个入口
+  ├─ api          仅暴露 FFI DTO 与入口
   ├─ formats      扩展名 / Lofty FileType → AudioFormat
-  ├─ metadata     Lofty Probe 读取，保留原始标签键值
+  ├─ metadata     Lofty Probe 读取；write 子模块负责校验写入
   ├─ transaction  哈希、备份、临时写入、冲突检测、回滚
   └─ error        统一错误码（E_*）
         │
@@ -38,6 +38,8 @@ music_core (Rust crate)
 | `acceptedExtensions()` | ✅ | 文件选择器允许的扩展名 |
 | `probeAudioFile(path)` | ❌ | 读取真实文件：技术属性、标签、封面、警告 |
 | `inspectFile(path)` | ❌ | 文件快照：大小、mtime、SHA-256 |
+| `saveTagEdit(request)` | ❌ | 真实标签/封面写入：临时副本 → 校验 → 事务替换 |
+| `readArtwork(path, index)` | ❌ | 按索引读取封面原始字节 |
 | `runStorageSelfTest()` | ✅ | 在临时目录执行真实写入/校验/冲突回滚自检 |
 
 错误以 `"E_XXX: message"` 字符串跨 FFI，Dart 侧可直接展示，后续可映射为本地化文案。
@@ -52,10 +54,26 @@ music_core (Rust crate)
 - 所有原始标签项按 `map_key` + `Debug key` 输出，未知字段不丢弃。
 - 内嵌图片输出 MIME、类型、描述、字节数；不把大图跨 FFI 传给 UI。
 - 警告：无标签、仅 ID3v1（建议升级到 ID3v2）。
+- Rating 从 `Popularimeter` 读取（1–5 星）；BPM 同时兼容整数帧与 Vorbis 文本。
+
+### 标签与封面写入（Phase 2）
+
+`metadata::write::edit_tags` 的固定顺序：
+
+1. 校验字段白名单与值（Rating 0–5、BPM 非负整数、年份四位）。
+2. 快照 + 可选 `expected_sha256` 并发检查。
+3. 复制原文件为同扩展名临时副本；原文件不打开写入。
+4. 在副本上修改 Lofty 主标签（必要时创建 ID3v2）、替换/新增/删除封面。
+5. 重新读取副本，逐字段与逐封面比对；失败则删除副本并返回错误。
+6. `transaction::replace_bytes_checked` 安装副本（再次冲突检查、回滚副本、写后哈希）。
+7. 最终重新读取目标文件，生成 `TagDiff` 返回。
+
+MP3 默认 ID3v2.4，源标签是 v2.3 时沿用 v2.3；ID3v1-only 文件会新增 v2 标签。
+MP4 `covr` 不保存图片类型/描述，因此 M4A 读回为 `Other` + 空描述，这是格式边界并在测试中断言。
 
 ### 格式兼容边界（Lofty 0.25.5）
 
-MP3 / FLAC / M4A / OGG / OPUS / WAV / APE / AAC 均支持读写；部分容器对某些标签标准的支持是只读的（例如 FLAC 中 ID3v2）。Phase 2 会建立逐格式读写矩阵与真实样本测试，任何不支持字段必须显式报告，不静默丢弃。
+MP3 / FLAC / M4A / OGG / OPUS / WAV / APE / AAC 均可读取；Phase 2 写入仅开放 MP3、FLAC、M4A，其余在 `edit_tags` 入口返回 `E_UNSUPPORTED_FORMAT`。部分容器对非主标签标准只读（例如 FLAC 内嵌 ID3v2），任何不支持字段都显式报错，不静默丢弃。完整矩阵见 `docs/phase-2-report.md`。
 
 ## 4. 安全写入事务
 
@@ -114,8 +132,8 @@ Provider Adapter：`MetadataProvider` 接口 + MusicBrainz / Cover Art Archive �
 
 | Phase | 内容 | 验收 |
 | --- | --- | --- |
-| 1 ✅ | 工程、FFI、主题、导航、文件选择、读取/事务验证 | Windows 构建 + 4 项真实集成测试 |
-| 2 | MP3/FLAC/M4A 标签写入、封面读写、格式矩阵测试 | 真实文件改后重读一致 |
+| 1 ✅ | 工程、FFI、主题、导航、文件选择、读取/事务验证 | Windows 构建 + 真实集成测试 |
+| 2 ✅ | MP3/FLAC/M4A 标签写入、封面读写、格式矩阵测试 | 24 Rust + 6 Windows FFI 测试，真实文件改后重读一致 |
 | 3 | 导入、扫描、SQLite 索引、聚合、搜索 | 可建立并浏览本地库 |
 | 4 | 单曲/批量编辑、封面、预览、历史 | 安全完成真实编辑 |
 | 5 | MusicBrainz / Cover Art Archive、匹配、缓存 | 断网不影响核心 |
@@ -126,6 +144,6 @@ Provider Adapter：`MetadataProvider` 接口 + MusicBrainz / Cover Art Archive �
 ## 10. 已知风险
 
 - Android SAF 与 iOS Security-Scoped 路径不能直接交给 Rust，需要平台通道传递文件描述符或临时物化副本；必须在 Phase 3/7 设计清楚，避免“先复制整库”的性能陷阱。
-- Lofty 对个别格式的标签标准存在只读边界，Phase 2 用真实样本建立矩阵。
+- Lofty 对个别格式的标签标准存在只读边界；Phase 2 已用真实样本建立 MP3/FLAC/M4A 写入矩阵，其余格式仍需补齐。
 - 大文件/大封面跨 FFI 传输需分块或文件句柄方案，当前只传元数据。
 - Windows 构建依赖 cargokit 的绝对 manifest 路径修正（见 `windows/CMakeLists.txt`），升级插件时需回归。

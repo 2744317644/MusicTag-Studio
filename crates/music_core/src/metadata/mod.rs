@@ -1,7 +1,9 @@
-//! Read-only metadata inspection backed by Lofty.
+//! Metadata inspection and verified writing backed by Lofty.
 //!
-//! Phase 1 intentionally exposes a generic, format-agnostic probe. Tag writing
-//! and preservation guarantees are implemented on top of this in Phase 2.
+//! The probe is format-agnostic; write support is deliberately limited to the
+//! formats covered by the Phase 2 test matrix.
+
+pub mod write;
 
 use std::fs;
 use std::path::Path;
@@ -105,6 +107,7 @@ pub fn read_probe(path: &Path) -> CoreResult<AudioProbe> {
         bpm: None,
         isrc: None,
         compilation: None,
+        rating: None,
         encoder: None,
         grouping: None,
         artwork: Vec::new(),
@@ -114,20 +117,21 @@ pub fn read_probe(path: &Path) -> CoreResult<AudioProbe> {
 
     if let Some(tag) = primary_tag {
         probe.title = owned(tag.title());
-        probe.artist = owned(tag.artist());
+        probe.artist = joined(tag, ItemKey::TrackArtist);
         probe.album = owned(tag.album());
-        probe.genre = owned(tag.genre());
-        probe.comment = owned(tag.comment());
+        probe.genre = joined(tag, ItemKey::Genre);
+        probe.comment = joined(tag, ItemKey::Comment);
         probe.album_artist = joined(tag, ItemKey::AlbumArtist);
         probe.composer = joined(tag, ItemKey::Composer);
         probe.conductor = joined(tag, ItemKey::Conductor);
         probe.publisher = joined(tag, ItemKey::Publisher);
         probe.copyright = joined(tag, ItemKey::CopyrightMessage);
-        probe.lyrics = joined(tag, ItemKey::Lyrics);
+        probe.lyrics = joined(tag, ItemKey::Lyrics).or_else(|| joined(tag, ItemKey::UnsyncLyrics));
         probe.isrc = joined(tag, ItemKey::Isrc);
         probe.grouping = joined(tag, ItemKey::ContentGroup);
-        probe.encoder = joined(tag, ItemKey::EncoderSoftware)
-            .or_else(|| joined(tag, ItemKey::EncodedBy));
+        probe.encoder = joined(tag, ItemKey::EncodedBy)
+            .or_else(|| joined(tag, ItemKey::EncoderSoftware))
+            .or_else(|| joined(tag, ItemKey::EncoderSettings));
         probe.year = tag.date().map(|date| u32::from(date.year));
         probe.track_number = tag.track();
         probe.track_total = tag.track_total();
@@ -142,6 +146,7 @@ pub fn read_probe(path: &Path) -> CoreResult<AudioProbe> {
                 "1" | "true" | "yes"
             )
         });
+        probe.rating = tag.ratings().next().map(|rating| rating.rating() as u8);
 
         probe.artwork = tag
             .pictures()

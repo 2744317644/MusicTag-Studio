@@ -113,7 +113,10 @@ pub fn replace_bytes_checked(
     }
 
     let parent = target.parent().ok_or_else(|| {
-        CoreError::InvalidArgument(format!("target has no parent directory: {}", target.display()))
+        CoreError::InvalidArgument(format!(
+            "target has no parent directory: {}",
+            target.display()
+        ))
     })?;
 
     let transaction_id = Uuid::new_v4().to_string();
@@ -160,9 +163,9 @@ pub fn replace_bytes_checked(
                     "post-write hash mismatch; original restored from rollback copy (target={})",
                     target.display()
                 ),
-                Err(restore_error) => format!(
-                    "post-write hash mismatch and rollback failed: {restore_error}"
-                ),
+                Err(restore_error) => {
+                    format!("post-write hash mismatch and rollback failed: {restore_error}")
+                }
             }));
         }
 
@@ -290,9 +293,9 @@ fn replace_with_retry(source: &Path, target: &Path) -> CoreResult<()> {
 }
 
 fn restore_backup(backup: &Path, target: &Path, expected_hash: &str) -> CoreResult<()> {
-    let parent = target.parent().ok_or_else(|| {
-        CoreError::InvalidArgument("target has no parent directory".to_string())
-    })?;
+    let parent = target
+        .parent()
+        .ok_or_else(|| CoreError::InvalidArgument("target has no parent directory".to_string()))?;
     let mut source = File::open(backup)?;
     let mut temp = Builder::new()
         .prefix(".musictag-restore")

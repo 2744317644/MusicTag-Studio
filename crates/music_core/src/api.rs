@@ -79,6 +79,7 @@ pub struct AudioProbe {
     pub bpm: Option<u32>,
     pub isrc: Option<String>,
     pub compilation: Option<bool>,
+    pub rating: Option<u8>,
     pub encoder: Option<String>,
     pub grouping: Option<String>,
     pub artwork: Vec<ArtworkInfo>,
@@ -106,6 +107,59 @@ pub struct StorageSelfTest {
     pub passed: bool,
     pub duration_ms: u64,
     pub steps: Vec<SelfTestStep>,
+}
+
+#[derive(Debug, Clone)]
+pub struct TagFieldValue {
+    /// Canonical snake_case field name, e.g. `album_artist`, `track_total`.
+    pub field: String,
+    /// Empty means "remove this field". Most fields accept exactly one value.
+    pub values: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ArtworkEdit {
+    /// `add`, `replace`, `remove` or `clear`.
+    pub op: String,
+    /// Index for `replace` / `remove`; ignored by `add` / `clear`.
+    pub index: u32,
+    /// Picture type name, e.g. `CoverFront`.
+    pub picture_type: String,
+    /// `image/png` or `image/jpeg`; an empty value is sniffed from the bytes.
+    pub mime_type: String,
+    pub description: String,
+    pub data: Vec<u8>,
+}
+
+#[derive(Debug, Clone)]
+pub struct TagEditRequest {
+    pub path: String,
+    /// SHA-256 captured when the editor opened. Empty means "capture now".
+    pub expected_sha256: Option<String>,
+    pub updates: Vec<TagFieldValue>,
+    pub artwork: Vec<ArtworkEdit>,
+    pub create_backup: bool,
+    pub backup_dir: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct TagDiff {
+    pub field: String,
+    pub before: String,
+    pub after: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct TagEditResult {
+    pub path: String,
+    pub transaction_id: String,
+    pub bytes_written: u64,
+    pub sha256: String,
+    pub backup_path: Option<String>,
+    pub verified: bool,
+    pub diffs: Vec<TagDiff>,
+    pub artwork_changed: bool,
+    pub warnings: Vec<String>,
 }
 
 /// Static engine information. Synchronous because it only reads compile-time data.
@@ -166,6 +220,19 @@ pub fn inspect_file(path: String) -> Result<FileSnapshotInfo, String> {
         .map_err(|error| error.to_api_string())
 }
 
+/// Apply tag and artwork changes through the verified write pipeline.
+///
+/// Only fields present in `updates` are touched. Unlisted fields, unknown
+/// frames and other tag types are left to Lofty's normal preservation rules.
+pub fn save_tag_edit(request: TagEditRequest) -> Result<TagEditResult, String> {
+    metadata::write::edit_tags(&request).map_err(|error| error.to_api_string())
+}
+
+/// Read one embedded picture by index.
+pub fn read_artwork(path: String, index: u32) -> Result<Vec<u8>, String> {
+    metadata::write::read_artwork(Path::new(&path), index).map_err(|error| error.to_api_string())
+}
+
 /// Exercise the safe-write pipeline against disposable temporary files.
 ///
 /// This never touches user music. It is exposed in Settings > Diagnostics so a
@@ -200,8 +267,7 @@ pub fn run_storage_self_test() -> StorageSelfTest {
             detail: format!("{} bytes, sha256 {}", before.size, &before.sha256[..12]),
         });
 
-        let report =
-            transaction::safe_replace_bytes(&target, replacement, Some(&backup_dir))?;
+        let report = transaction::safe_replace_bytes(&target, replacement, Some(&backup_dir))?;
         local_steps.push(SelfTestStep {
             name: "verified replacement".to_string(),
             passed: report.verified,

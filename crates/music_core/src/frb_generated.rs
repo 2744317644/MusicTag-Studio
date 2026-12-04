@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -998899639;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -103895959;
 
 // Section: executor
 
@@ -200,6 +200,40 @@ fn wire__crate__api__probe_audio_file_impl(
         },
     )
 }
+fn wire__crate__api__read_artwork_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "read_artwork",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            let api_index = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::read_artwork(api_path, api_index)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__run_storage_self_test_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -229,6 +263,39 @@ fn wire__crate__api__run_storage_self_test_impl(
         },
     )
 }
+fn wire__crate__api__save_tag_edit_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "save_tag_edit",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_request = <crate::api::TagEditRequest>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::save_tag_edit(api_request)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 
 // Section: dart2rust
 
@@ -237,6 +304,26 @@ impl SseDecode for String {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <Vec<u8>>::sse_decode(deserializer);
         return String::from_utf8(inner).unwrap();
+    }
+}
+
+impl SseDecode for crate::api::ArtworkEdit {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_op = <String>::sse_decode(deserializer);
+        let mut var_index = <u32>::sse_decode(deserializer);
+        let mut var_pictureType = <String>::sse_decode(deserializer);
+        let mut var_mimeType = <String>::sse_decode(deserializer);
+        let mut var_description = <String>::sse_decode(deserializer);
+        let mut var_data = <Vec<u8>>::sse_decode(deserializer);
+        return crate::api::ArtworkEdit {
+            op: var_op,
+            index: var_index,
+            picture_type: var_pictureType,
+            mime_type: var_mimeType,
+            description: var_description,
+            data: var_data,
+        };
     }
 }
 
@@ -293,6 +380,7 @@ impl SseDecode for crate::api::AudioProbe {
         let mut var_bpm = <Option<u32>>::sse_decode(deserializer);
         let mut var_isrc = <Option<String>>::sse_decode(deserializer);
         let mut var_compilation = <Option<bool>>::sse_decode(deserializer);
+        let mut var_rating = <Option<u8>>::sse_decode(deserializer);
         let mut var_encoder = <Option<String>>::sse_decode(deserializer);
         let mut var_grouping = <Option<String>>::sse_decode(deserializer);
         let mut var_artwork = <Vec<crate::api::ArtworkInfo>>::sse_decode(deserializer);
@@ -331,6 +419,7 @@ impl SseDecode for crate::api::AudioProbe {
             bpm: var_bpm,
             isrc: var_isrc,
             compilation: var_compilation,
+            rating: var_rating,
             encoder: var_encoder,
             grouping: var_grouping,
             artwork: var_artwork,
@@ -409,6 +498,18 @@ impl SseDecode for Vec<String> {
     }
 }
 
+impl SseDecode for Vec<crate::api::ArtworkEdit> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::ArtworkEdit>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::ArtworkInfo> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -452,6 +553,30 @@ impl SseDecode for Vec<crate::api::SelfTestStep> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::SelfTestStep>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::TagDiff> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::TagDiff>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::TagFieldValue> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::TagFieldValue>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -552,6 +677,78 @@ impl SseDecode for crate::api::StorageSelfTest {
     }
 }
 
+impl SseDecode for crate::api::TagDiff {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_field = <String>::sse_decode(deserializer);
+        let mut var_before = <String>::sse_decode(deserializer);
+        let mut var_after = <String>::sse_decode(deserializer);
+        return crate::api::TagDiff {
+            field: var_field,
+            before: var_before,
+            after: var_after,
+        };
+    }
+}
+
+impl SseDecode for crate::api::TagEditRequest {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_path = <String>::sse_decode(deserializer);
+        let mut var_expectedSha256 = <Option<String>>::sse_decode(deserializer);
+        let mut var_updates = <Vec<crate::api::TagFieldValue>>::sse_decode(deserializer);
+        let mut var_artwork = <Vec<crate::api::ArtworkEdit>>::sse_decode(deserializer);
+        let mut var_createBackup = <bool>::sse_decode(deserializer);
+        let mut var_backupDir = <Option<String>>::sse_decode(deserializer);
+        return crate::api::TagEditRequest {
+            path: var_path,
+            expected_sha256: var_expectedSha256,
+            updates: var_updates,
+            artwork: var_artwork,
+            create_backup: var_createBackup,
+            backup_dir: var_backupDir,
+        };
+    }
+}
+
+impl SseDecode for crate::api::TagEditResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_path = <String>::sse_decode(deserializer);
+        let mut var_transactionId = <String>::sse_decode(deserializer);
+        let mut var_bytesWritten = <u64>::sse_decode(deserializer);
+        let mut var_sha256 = <String>::sse_decode(deserializer);
+        let mut var_backupPath = <Option<String>>::sse_decode(deserializer);
+        let mut var_verified = <bool>::sse_decode(deserializer);
+        let mut var_diffs = <Vec<crate::api::TagDiff>>::sse_decode(deserializer);
+        let mut var_artworkChanged = <bool>::sse_decode(deserializer);
+        let mut var_warnings = <Vec<String>>::sse_decode(deserializer);
+        return crate::api::TagEditResult {
+            path: var_path,
+            transaction_id: var_transactionId,
+            bytes_written: var_bytesWritten,
+            sha256: var_sha256,
+            backup_path: var_backupPath,
+            verified: var_verified,
+            diffs: var_diffs,
+            artwork_changed: var_artworkChanged,
+            warnings: var_warnings,
+        };
+    }
+}
+
+impl SseDecode for crate::api::TagFieldValue {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_field = <String>::sse_decode(deserializer);
+        let mut var_values = <Vec<String>>::sse_decode(deserializer);
+        return crate::api::TagFieldValue {
+            field: var_field,
+            values: var_values,
+        };
+    }
+}
+
 impl SseDecode for crate::api::TagPair {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -610,6 +807,8 @@ fn pde_ffi_dispatcher_primary_impl(
     match func_id {
         4 => wire__crate__api__inspect_file_impl(port, ptr, rust_vec_len, data_len),
         5 => wire__crate__api__probe_audio_file_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__read_artwork_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__save_tag_edit_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -625,13 +824,33 @@ fn pde_ffi_dispatcher_sync_impl(
         1 => wire__crate__api__accepted_extensions_impl(ptr, rust_vec_len, data_len),
         2 => wire__crate__api__core_info_impl(ptr, rust_vec_len, data_len),
         3 => wire__crate__api__format_catalog_impl(ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__run_storage_self_test_impl(ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__run_storage_self_test_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
 
 // Section: rust2dart
 
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::ArtworkEdit {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.op.into_into_dart().into_dart(),
+            self.index.into_into_dart().into_dart(),
+            self.picture_type.into_into_dart().into_dart(),
+            self.mime_type.into_into_dart().into_dart(),
+            self.description.into_into_dart().into_dart(),
+            self.data.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::ArtworkEdit {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::ArtworkEdit> for crate::api::ArtworkEdit {
+    fn into_into_dart(self) -> crate::api::ArtworkEdit {
+        self
+    }
+}
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::ArtworkInfo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -687,6 +906,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::AudioProbe {
             self.bpm.into_into_dart().into_dart(),
             self.isrc.into_into_dart().into_dart(),
             self.compilation.into_into_dart().into_dart(),
+            self.rating.into_into_dart().into_dart(),
             self.encoder.into_into_dart().into_dart(),
             self.grouping.into_into_dart().into_dart(),
             self.artwork.into_into_dart().into_dart(),
@@ -796,6 +1016,82 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::StorageSelfTest>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::TagDiff {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.field.into_into_dart().into_dart(),
+            self.before.into_into_dart().into_dart(),
+            self.after.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::TagDiff {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::TagDiff> for crate::api::TagDiff {
+    fn into_into_dart(self) -> crate::api::TagDiff {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::TagEditRequest {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.path.into_into_dart().into_dart(),
+            self.expected_sha256.into_into_dart().into_dart(),
+            self.updates.into_into_dart().into_dart(),
+            self.artwork.into_into_dart().into_dart(),
+            self.create_backup.into_into_dart().into_dart(),
+            self.backup_dir.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::TagEditRequest {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::TagEditRequest> for crate::api::TagEditRequest {
+    fn into_into_dart(self) -> crate::api::TagEditRequest {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::TagEditResult {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.path.into_into_dart().into_dart(),
+            self.transaction_id.into_into_dart().into_dart(),
+            self.bytes_written.into_into_dart().into_dart(),
+            self.sha256.into_into_dart().into_dart(),
+            self.backup_path.into_into_dart().into_dart(),
+            self.verified.into_into_dart().into_dart(),
+            self.diffs.into_into_dart().into_dart(),
+            self.artwork_changed.into_into_dart().into_dart(),
+            self.warnings.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::TagEditResult {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::TagEditResult> for crate::api::TagEditResult {
+    fn into_into_dart(self) -> crate::api::TagEditResult {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::TagFieldValue {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.field.into_into_dart().into_dart(),
+            self.values.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::TagFieldValue {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::TagFieldValue> for crate::api::TagFieldValue {
+    fn into_into_dart(self) -> crate::api::TagFieldValue {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::TagPair {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -817,6 +1113,18 @@ impl SseEncode for String {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<u8>>::sse_encode(self.into_bytes(), serializer);
+    }
+}
+
+impl SseEncode for crate::api::ArtworkEdit {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.op, serializer);
+        <u32>::sse_encode(self.index, serializer);
+        <String>::sse_encode(self.picture_type, serializer);
+        <String>::sse_encode(self.mime_type, serializer);
+        <String>::sse_encode(self.description, serializer);
+        <Vec<u8>>::sse_encode(self.data, serializer);
     }
 }
 
@@ -866,6 +1174,7 @@ impl SseEncode for crate::api::AudioProbe {
         <Option<u32>>::sse_encode(self.bpm, serializer);
         <Option<String>>::sse_encode(self.isrc, serializer);
         <Option<bool>>::sse_encode(self.compilation, serializer);
+        <Option<u8>>::sse_encode(self.rating, serializer);
         <Option<String>>::sse_encode(self.encoder, serializer);
         <Option<String>>::sse_encode(self.grouping, serializer);
         <Vec<crate::api::ArtworkInfo>>::sse_encode(self.artwork, serializer);
@@ -922,6 +1231,16 @@ impl SseEncode for Vec<String> {
     }
 }
 
+impl SseEncode for Vec<crate::api::ArtworkEdit> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::ArtworkEdit>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::ArtworkInfo> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -958,6 +1277,26 @@ impl SseEncode for Vec<crate::api::SelfTestStep> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::SelfTestStep>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::TagDiff> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::TagDiff>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::TagFieldValue> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::TagFieldValue>::sse_encode(item, serializer);
         }
     }
 }
@@ -1037,6 +1376,50 @@ impl SseEncode for crate::api::StorageSelfTest {
         <bool>::sse_encode(self.passed, serializer);
         <u64>::sse_encode(self.duration_ms, serializer);
         <Vec<crate::api::SelfTestStep>>::sse_encode(self.steps, serializer);
+    }
+}
+
+impl SseEncode for crate::api::TagDiff {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.field, serializer);
+        <String>::sse_encode(self.before, serializer);
+        <String>::sse_encode(self.after, serializer);
+    }
+}
+
+impl SseEncode for crate::api::TagEditRequest {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.path, serializer);
+        <Option<String>>::sse_encode(self.expected_sha256, serializer);
+        <Vec<crate::api::TagFieldValue>>::sse_encode(self.updates, serializer);
+        <Vec<crate::api::ArtworkEdit>>::sse_encode(self.artwork, serializer);
+        <bool>::sse_encode(self.create_backup, serializer);
+        <Option<String>>::sse_encode(self.backup_dir, serializer);
+    }
+}
+
+impl SseEncode for crate::api::TagEditResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.path, serializer);
+        <String>::sse_encode(self.transaction_id, serializer);
+        <u64>::sse_encode(self.bytes_written, serializer);
+        <String>::sse_encode(self.sha256, serializer);
+        <Option<String>>::sse_encode(self.backup_path, serializer);
+        <bool>::sse_encode(self.verified, serializer);
+        <Vec<crate::api::TagDiff>>::sse_encode(self.diffs, serializer);
+        <bool>::sse_encode(self.artwork_changed, serializer);
+        <Vec<String>>::sse_encode(self.warnings, serializer);
+    }
+}
+
+impl SseEncode for crate::api::TagFieldValue {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.field, serializer);
+        <Vec<String>>::sse_encode(self.values, serializer);
     }
 }
 

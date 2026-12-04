@@ -41,6 +41,17 @@ Uint8List pcmWav({
   return bytes;
 }
 
+Directory sampleDirectory() {
+  return [
+    Directory('../../test_assets/samples'),
+    Directory('../test_assets/samples'),
+    Directory('test_assets/samples'),
+  ].firstWhere(
+    (candidate) => candidate.existsSync(),
+    orElse: () => throw StateError('test_assets/samples not found'),
+  );
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -103,6 +114,108 @@ void main() {
     expect(snapshot.path, file.path);
     expect(snapshot.size, BigInt.from(pcmWav(frameCount: 400).length));
     expect(snapshot.sha256, hasLength(64));
+  });
+
+  test('writes real MP3 tags and artwork through FFI, then reads them back',
+      () async {
+    final samples = sampleDirectory();
+    final source = File(
+      '${samples.path}${Platform.pathSeparator}silence.mp3',
+    );
+    expect(source.existsSync(), isTrue);
+
+    final directory = await Directory.systemTemp.createTemp('musictag_write');
+    final target = File('${directory.path}${Platform.pathSeparator}song.mp3');
+    await source.copy(target.path);
+    addTearDown(() async {
+      if (await directory.exists()) {
+        await directory.delete(recursive: true);
+      }
+    });
+
+    final cover = await File(
+      '${samples.path}${Platform.pathSeparator}cover.png',
+    ).readAsBytes();
+
+    final result = await rust.saveTagEdit(
+      request: rust.TagEditRequest(
+        path: target.path,
+        updates: [
+          rust.TagFieldValue(field: 'title', values: const ['夜曲 Nocturne']),
+          rust.TagFieldValue(
+            field: 'artist',
+            values: const ['Artist A', 'Artist B'],
+          ),
+          rust.TagFieldValue(field: 'album', values: const ['FFI Sessions']),
+          rust.TagFieldValue(field: 'track_number', values: const ['3']),
+          rust.TagFieldValue(field: 'track_total', values: const ['12']),
+          rust.TagFieldValue(field: 'year', values: const ['2024']),
+          rust.TagFieldValue(field: 'rating', values: const ['5']),
+        ],
+        artwork: [
+          rust.ArtworkEdit(
+            op: 'add',
+            index: 0,
+            pictureType: 'CoverFront',
+            mimeType: 'image/png',
+            description: 'front cover',
+            data: cover,
+          ),
+        ],
+        createBackup: false,
+      ),
+    );
+
+    expect(result.verified, isTrue);
+    expect(result.diffs, isNotEmpty);
+    expect(result.artworkChanged, isTrue);
+    expect(result.sha256, hasLength(64));
+
+    final probe = await rust.probeAudioFile(path: target.path);
+    expect(probe.title, '夜曲 Nocturne');
+    expect(probe.artist, 'Artist A; Artist B');
+    expect(probe.album, 'FFI Sessions');
+    expect(probe.trackNumber, 3);
+    expect(probe.trackTotal, 12);
+    expect(probe.year, 2024);
+    expect(probe.rating, 5);
+    expect(probe.artwork, hasLength(1));
+    expect(probe.artwork.first.mimeType, 'image/png');
+
+    final bytes = await rust.readArtwork(path: target.path, index: 0);
+    expect(bytes, cover);
+  });
+
+  test('rejects a stale expected checksum without changing the file', () async {
+    final directory = await Directory.systemTemp.createTemp('musictag_stale');
+    final file = File('${directory.path}${Platform.pathSeparator}stale.mp3');
+    await File(
+      '${sampleDirectory().path}${Platform.pathSeparator}silence.mp3',
+    ).copy(file.path);
+    addTearDown(() async {
+      if (await directory.exists()) {
+        await directory.delete(recursive: true);
+      }
+    });
+
+    final before = await rust.inspectFile(path: file.path);
+    await expectLater(
+      rust.saveTagEdit(
+        request: rust.TagEditRequest(
+          path: file.path,
+          expectedSha256: '0' * 64,
+          updates: [
+            rust.TagFieldValue(field: 'title', values: const ['nope']),
+          ],
+          artwork: const [],
+          createBackup: false,
+        ),
+      ),
+      throwsA(contains('E_CONFLICT')),
+    );
+    final after = await rust.inspectFile(path: file.path);
+    expect(after.sha256, before.sha256);
+    expect(after.size, before.size);
   });
 
   test('runs the real transactional storage self-test', () {

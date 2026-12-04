@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `snapshot_to_dto`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Static engine information. Synchronous because it only reads compile-time data.
 CoreInfo coreInfo() => RustLib.instance.api.crateApiCoreInfo();
@@ -29,12 +29,69 @@ Future<AudioProbe> probeAudioFile({required String path}) =>
 Future<FileSnapshotInfo> inspectFile({required String path}) =>
     RustLib.instance.api.crateApiInspectFile(path: path);
 
+/// Apply tag and artwork changes through the verified write pipeline.
+///
+/// Only fields present in `updates` are touched. Unlisted fields, unknown
+/// frames and other tag types are left to Lofty's normal preservation rules.
+Future<TagEditResult> saveTagEdit({required TagEditRequest request}) =>
+    RustLib.instance.api.crateApiSaveTagEdit(request: request);
+
+/// Read one embedded picture by index.
+Future<Uint8List> readArtwork({required String path, required int index}) =>
+    RustLib.instance.api.crateApiReadArtwork(path: path, index: index);
+
 /// Exercise the safe-write pipeline against disposable temporary files.
 ///
 /// This never touches user music. It is exposed in Settings > Diagnostics so a
 /// user (or CI) can confirm the platform still supports verified replacement.
 StorageSelfTest runStorageSelfTest() =>
     RustLib.instance.api.crateApiRunStorageSelfTest();
+
+class ArtworkEdit {
+  /// `add`, `replace`, `remove` or `clear`.
+  final String op;
+
+  /// Index for `replace` / `remove`; ignored by `add` / `clear`.
+  final int index;
+
+  /// Picture type name, e.g. `CoverFront`.
+  final String pictureType;
+
+  /// `image/png` or `image/jpeg`; an empty value is sniffed from the bytes.
+  final String mimeType;
+  final String description;
+  final Uint8List data;
+
+  const ArtworkEdit({
+    required this.op,
+    required this.index,
+    required this.pictureType,
+    required this.mimeType,
+    required this.description,
+    required this.data,
+  });
+
+  @override
+  int get hashCode =>
+      op.hashCode ^
+      index.hashCode ^
+      pictureType.hashCode ^
+      mimeType.hashCode ^
+      description.hashCode ^
+      data.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ArtworkEdit &&
+          runtimeType == other.runtimeType &&
+          op == other.op &&
+          index == other.index &&
+          pictureType == other.pictureType &&
+          mimeType == other.mimeType &&
+          description == other.description &&
+          data == other.data;
+}
 
 class ArtworkInfo {
   final int index;
@@ -104,6 +161,7 @@ class AudioProbe {
   final int? bpm;
   final String? isrc;
   final bool? compilation;
+  final int? rating;
   final String? encoder;
   final String? grouping;
   final List<ArtworkInfo> artwork;
@@ -143,6 +201,7 @@ class AudioProbe {
     this.bpm,
     this.isrc,
     this.compilation,
+    this.rating,
     this.encoder,
     this.grouping,
     required this.artwork,
@@ -184,6 +243,7 @@ class AudioProbe {
       bpm.hashCode ^
       isrc.hashCode ^
       compilation.hashCode ^
+      rating.hashCode ^
       encoder.hashCode ^
       grouping.hashCode ^
       artwork.hashCode ^
@@ -227,6 +287,7 @@ class AudioProbe {
           bpm == other.bpm &&
           isrc == other.isrc &&
           compilation == other.compilation &&
+          rating == other.rating &&
           encoder == other.encoder &&
           grouping == other.grouping &&
           artwork == other.artwork &&
@@ -371,6 +432,143 @@ class StorageSelfTest {
           passed == other.passed &&
           durationMs == other.durationMs &&
           steps == other.steps;
+}
+
+class TagDiff {
+  final String field;
+  final String before;
+  final String after;
+
+  const TagDiff({
+    required this.field,
+    required this.before,
+    required this.after,
+  });
+
+  @override
+  int get hashCode => field.hashCode ^ before.hashCode ^ after.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TagDiff &&
+          runtimeType == other.runtimeType &&
+          field == other.field &&
+          before == other.before &&
+          after == other.after;
+}
+
+class TagEditRequest {
+  final String path;
+
+  /// SHA-256 captured when the editor opened. Empty means "capture now".
+  final String? expectedSha256;
+  final List<TagFieldValue> updates;
+  final List<ArtworkEdit> artwork;
+  final bool createBackup;
+  final String? backupDir;
+
+  const TagEditRequest({
+    required this.path,
+    this.expectedSha256,
+    required this.updates,
+    required this.artwork,
+    required this.createBackup,
+    this.backupDir,
+  });
+
+  @override
+  int get hashCode =>
+      path.hashCode ^
+      expectedSha256.hashCode ^
+      updates.hashCode ^
+      artwork.hashCode ^
+      createBackup.hashCode ^
+      backupDir.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TagEditRequest &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          expectedSha256 == other.expectedSha256 &&
+          updates == other.updates &&
+          artwork == other.artwork &&
+          createBackup == other.createBackup &&
+          backupDir == other.backupDir;
+}
+
+class TagEditResult {
+  final String path;
+  final String transactionId;
+  final BigInt bytesWritten;
+  final String sha256;
+  final String? backupPath;
+  final bool verified;
+  final List<TagDiff> diffs;
+  final bool artworkChanged;
+  final List<String> warnings;
+
+  const TagEditResult({
+    required this.path,
+    required this.transactionId,
+    required this.bytesWritten,
+    required this.sha256,
+    this.backupPath,
+    required this.verified,
+    required this.diffs,
+    required this.artworkChanged,
+    required this.warnings,
+  });
+
+  @override
+  int get hashCode =>
+      path.hashCode ^
+      transactionId.hashCode ^
+      bytesWritten.hashCode ^
+      sha256.hashCode ^
+      backupPath.hashCode ^
+      verified.hashCode ^
+      diffs.hashCode ^
+      artworkChanged.hashCode ^
+      warnings.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TagEditResult &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          transactionId == other.transactionId &&
+          bytesWritten == other.bytesWritten &&
+          sha256 == other.sha256 &&
+          backupPath == other.backupPath &&
+          verified == other.verified &&
+          diffs == other.diffs &&
+          artworkChanged == other.artworkChanged &&
+          warnings == other.warnings;
+}
+
+class TagFieldValue {
+  /// Canonical snake_case field name, e.g. `album_artist`, `track_total`.
+  final String field;
+
+  /// Empty means "remove this field". Most fields accept exactly one value.
+  final List<String> values;
+
+  const TagFieldValue({required this.field, required this.values});
+
+  @override
+  int get hashCode => field.hashCode ^ values.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TagFieldValue &&
+          runtimeType == other.runtimeType &&
+          field == other.field &&
+          values == other.values;
 }
 
 class TagPair {

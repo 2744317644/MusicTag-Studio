@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../src/rust/api.dart' as rust;
@@ -12,6 +14,12 @@ abstract interface class CoreEngine {
   List<String> get acceptedExtensions;
 
   Future<rust.AudioProbe> probe(String path);
+
+  /// Apply a verified tag/artwork edit. Only fields in [request] are touched.
+  Future<rust.TagEditResult> saveTagEdit(rust.TagEditRequest request);
+
+  /// Raw bytes of one embedded picture, for previews.
+  Future<Uint8List> readArtwork(String path, int index);
 
   rust.StorageSelfTest runStorageSelfTest();
 }
@@ -31,6 +39,14 @@ class RustCoreEngine implements CoreEngine {
 
   @override
   Future<rust.AudioProbe> probe(String path) => rust.probeAudioFile(path: path);
+
+  @override
+  Future<rust.TagEditResult> saveTagEdit(rust.TagEditRequest request) =>
+      rust.saveTagEdit(request: request);
+
+  @override
+  Future<Uint8List> readArtwork(String path, int index) =>
+      rust.readArtwork(path: path, index: index);
 
   @override
   rust.StorageSelfTest runStorageSelfTest() => rust.runStorageSelfTest();
