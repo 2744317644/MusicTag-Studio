@@ -54,7 +54,6 @@ jobs:
         with:
           channel: stable
           cache: true
-      - uses: android-actions/setup-android@v3
       - name: Build release APK
         working-directory: apps/flutter_app
         run: |
