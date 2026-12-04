@@ -36,3 +36,4 @@ Thumbs.db
 *.sqlite-wal
 *.sqlite-shm
 backups/
+dist/

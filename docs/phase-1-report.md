@@ -13,6 +13,14 @@
 6. **平台文件访问**：`PlatformFileAccess` 抽象；Windows 已验证选择与读取；Android SAF / iOS Security-Scoped 已留出 URI 边界并明确提示，未伪装为完成。
 7. **测试**：Rust 13 个单元测试、Flutter 11 个单元/Widget 测试、Windows 4 个真实 FFI 集成测试。
 8. **文档**：README、架构设计、本报告。
+9. **启动可靠性**：先 `runApp` 启动画面，再异步初始化 Rust（10 秒超时）。即使 FFI 加载失败或变慢，也会立即出现窗口，不再出现“进程在但窗口不可见”。Windows 标题修正为 `MusicTag Studio`；生成含 MSVC 运行时 DLL 的免安装 zip。
+
+### Windows 免安装包
+
+- `dist/MusicTagStudio-0.1.0-windows-x64/`
+- `dist/MusicTagStudio-0.1.0-windows-x64.zip`（附 SHA-256）
+- 必须保持整个目录完整，不能只拷贝 exe。
+
 
 ## 修改的文件（主要）
 
@@ -61,7 +69,7 @@
 | `cargo test -p music_core` | 13 passed, 0 failed |
 | `flutter build windows --debug` | 成功，`build\windows\x64\runner\Debug\music_tag_studio.exe` |
 | `flutter test integration_test/core_engine_test.dart -d windows` | 4 passed（真实 FFI/文件） |
-| 启动 exe 并观察 8 秒 | 进程存活（pid 233020），手动结束 |
+| 启动发布版 exe | 窗口可见，标题 `MusicTag Studio`，进程稳定；PrintWindow 实际截图确认 UI 渲染 |
 
 集成测试覆盖：
 - 引擎身份与 8 种格式目录；

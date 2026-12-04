@@ -24,6 +24,27 @@
 
 > 说明：Android 与 iOS 工程和 FFI 接入已生成，但此开发机没有 Android SDK 与 macOS，尚未构建验证，不能标记为“已完成”。Windows 的 4 项集成测试为真实 FFI + 真实文件调用。
 
+![MusicTag Studio Windows 主界面](docs/screenshots/windows-home.png)
+
+## 直接运行（Windows 发布包）
+
+已生成免安装包（含 MSVC 运行时 DLL）：
+
+```
+dist/MusicTagStudio-0.1.0-windows-x64/
+dist/MusicTagStudio-0.1.0-windows-x64.zip
+```
+
+解压后保持目录完整，双击 `music_tag_studio.exe`。**不要把 exe 单独拷出目录**，它依赖同目录的
+`data\`、`flutter_windows.dll`、`music_core.dll`。
+
+如需重新打包：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/package_windows.ps1
+```
+
+
 ## 目录结构
 
 ```
