@@ -350,6 +350,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final revision = ref.watch(libraryRevisionProvider);
     final query = SongsQuery(
       search: _search.isEmpty ? null : _search,
       sort: _sort,
@@ -383,7 +384,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
                         child: _selectedId == null
                             ? _buildEmptyEditor(theme)
                             : TagEditorPage(
-                                key: ValueKey(_selectedId),
+                                key: ValueKey('$_selectedId-$revision'),
                                 fileId: _selectedId!,
                                 embedded: true,
                               ),
