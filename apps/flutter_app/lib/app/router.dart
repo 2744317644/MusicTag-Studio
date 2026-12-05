@@ -7,12 +7,17 @@ import '../features/library/library_page.dart';
 import '../features/search/search_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/tag_editor/tag_editor_page.dart';
+import '../features/workspace/workspace_page.dart';
 import 'shell.dart';
 
-GoRouter createAppRouter({String initialLocation = '/home'}) {
+GoRouter createAppRouter({String initialLocation = '/workspace'}) {
   return GoRouter(
     initialLocation: initialLocation,
     routes: [
+      GoRoute(
+        path: '/workspace',
+        builder: (context, state) => const WorkspacePage(),
+      ),
       ShellRoute(
         builder: (context, state, child) =>
             AppShell(state: state, child: child),

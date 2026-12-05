@@ -758,6 +758,7 @@ fn wire__crate__api__library_songs_impl(
             let api_search = <Option<String>>::sse_decode(&mut deserializer);
             let api_sort = <String>::sse_decode(&mut deserializer);
             let api_favorite_only = <bool>::sse_decode(&mut deserializer);
+            let api_folder_prefix = <Option<String>>::sse_decode(&mut deserializer);
             let api_limit = <u32>::sse_decode(&mut deserializer);
             let api_offset = <u32>::sse_decode(&mut deserializer);
             deserializer.end();
@@ -767,6 +768,7 @@ fn wire__crate__api__library_songs_impl(
                     api_search,
                     api_sort,
                     api_favorite_only,
+                    api_folder_prefix,
                     api_limit,
                     api_offset,
                 )?;

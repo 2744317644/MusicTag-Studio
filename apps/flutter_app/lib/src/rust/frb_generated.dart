@@ -169,6 +169,7 @@ abstract class RustLibApi extends BaseApi {
     String? search,
     required String sort,
     required bool favoriteOnly,
+    String? folderPrefix,
     required int limit,
     required int offset,
   });
@@ -827,6 +828,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     String? search,
     required String sort,
     required bool favoriteOnly,
+    String? folderPrefix,
     required int limit,
     required int offset,
   }) {
@@ -838,6 +840,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_opt_String(search, serializer);
           sse_encode_String(sort, serializer);
           sse_encode_bool(favoriteOnly, serializer);
+          sse_encode_opt_String(folderPrefix, serializer);
           sse_encode_u_32(limit, serializer);
           sse_encode_u_32(offset, serializer);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
@@ -847,7 +850,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateApiLibrarySongsConstMeta,
-        argValues: [dbPath, search, sort, favoriteOnly, limit, offset],
+        argValues: [
+          dbPath,
+          search,
+          sort,
+          favoriteOnly,
+          folderPrefix,
+          limit,
+          offset,
+        ],
         apiImpl: this,
       ),
     );
@@ -855,7 +866,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiLibrarySongsConstMeta => const TaskConstMeta(
     debugName: "library_songs",
-    argNames: ["dbPath", "search", "sort", "favoriteOnly", "limit", "offset"],
+    argNames: [
+      "dbPath",
+      "search",
+      "sort",
+      "favoriteOnly",
+      "folderPrefix",
+      "limit",
+      "offset",
+    ],
   );
 
   @override

@@ -37,6 +37,7 @@ abstract interface class LibraryRepository {
     String? search,
     String sort = 'title',
     bool favoriteOnly = false,
+    String? folderPrefix,
     int limit = 200,
     int offset = 0,
   });
@@ -131,6 +132,7 @@ class RustLibraryRepository implements LibraryRepository {
     String? search,
     String sort = 'title',
     bool favoriteOnly = false,
+    String? folderPrefix,
     int limit = 200,
     int offset = 0,
   }) {
@@ -139,6 +141,7 @@ class RustLibraryRepository implements LibraryRepository {
       search: search,
       sort: sort,
       favoriteOnly: favoriteOnly,
+      folderPrefix: folderPrefix,
       limit: limit,
       offset: offset,
     );
@@ -321,6 +324,7 @@ class SongsQuery {
     this.search,
     this.sort = 'title',
     this.favoriteOnly = false,
+    this.folderPrefix,
     this.limit = 200,
     this.offset = 0,
   });
@@ -328,6 +332,7 @@ class SongsQuery {
   final String? search;
   final String sort;
   final bool favoriteOnly;
+  final String? folderPrefix;
   final int limit;
   final int offset;
 
@@ -337,11 +342,13 @@ class SongsQuery {
       other.search == search &&
       other.sort == sort &&
       other.favoriteOnly == favoriteOnly &&
+      other.folderPrefix == folderPrefix &&
       other.limit == limit &&
       other.offset == offset;
 
   @override
-  int get hashCode => Object.hash(search, sort, favoriteOnly, limit, offset);
+  int get hashCode =>
+      Object.hash(search, sort, favoriteOnly, folderPrefix, limit, offset);
 }
 
 final songsProvider = FutureProvider.family<rust.SongPage, SongsQuery>((
@@ -354,6 +361,7 @@ final songsProvider = FutureProvider.family<rust.SongPage, SongsQuery>((
     search: query.search,
     sort: query.sort,
     favoriteOnly: query.favoriteOnly,
+    folderPrefix: query.folderPrefix,
     limit: query.limit,
     offset: query.offset,
   );

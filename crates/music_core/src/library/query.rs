@@ -84,6 +84,7 @@ pub fn songs(
     search: Option<&str>,
     sort: &str,
     favorite_only: bool,
+    folder_prefix: Option<&str>,
     limit: u32,
     offset: u32,
 ) -> CoreResult<SongPage> {
@@ -92,11 +93,13 @@ pub fn songs(
         .map(str::trim)
         .filter(|value| !value.is_empty())
         .map(|value| format!("%{value}%"));
-    let favorite_clause = if favorite_only {
-        " AND EXISTS (SELECT 1 FROM favorites f WHERE f.file_id = m.id)"
-    } else {
-        ""
-    };
+    let folder = folder_prefix
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(|value| value.trim_end_matches(['/', '\\']).to_string());
+    let folder_like = folder
+        .as_ref()
+        .map(|value| format!("{value}{}%", std::path::MAIN_SEPARATOR));
     let order = match sort {
         "artist" => "m.artist COLLATE NOCASE ASC, m.album COLLATE NOCASE, m.track_number",
         "album" => "m.album COLLATE NOCASE ASC, m.track_number, m.title COLLATE NOCASE",
@@ -107,25 +110,27 @@ pub fn songs(
         _ => "m.title COLLATE NOCASE ASC, m.file_name COLLATE NOCASE",
     };
 
-    let search_clause = if term.is_some() {
-        " AND (m.title LIKE ?1 OR m.artist LIKE ?1 OR m.album LIKE ?1 OR m.file_name LIKE ?1)"
-    } else {
-        ""
-    };
+    let mut where_sql = String::from(" WHERE 1=1");
+    let mut args: Vec<&dyn rusqlite::ToSql> = Vec::new();
+    if let Some(term) = &term {
+        where_sql.push_str(
+            " AND (m.title LIKE ? OR m.artist LIKE ? OR m.album LIKE ? OR m.file_name LIKE ?)",
+        );
+        for _ in 0..4 {
+            args.push(term);
+        }
+    }
+    if let (Some(folder), Some(folder_like)) = (&folder, &folder_like) {
+        where_sql.push_str(" AND (m.path = ? OR m.path LIKE ?)");
+        args.push(folder);
+        args.push(folder_like);
+    }
+    if favorite_only {
+        where_sql.push_str(" AND EXISTS (SELECT 1 FROM favorites f WHERE f.file_id = m.id)");
+    }
 
-    let total_sql =
-        format!("SELECT COUNT(*) FROM music_files m WHERE 1=1 {search_clause} {favorite_clause}");
-    let total: i64 = if let Some(term) = &term {
-        connection.query_row(&total_sql, params![term], |row| row.get(0))?
-    } else {
-        connection.query_row(&total_sql, [], |row| row.get(0))?
-    };
-
-    let (limit_slot, offset_slot) = if term.is_some() {
-        ("?2", "?3")
-    } else {
-        ("?1", "?2")
-    };
+    let total_sql = format!("SELECT COUNT(*) FROM music_files m{where_sql}");
+    let total: i64 = connection.query_row(&total_sql, args.as_slice(), |row| row.get(0))?;
 
     let sql = format!(
         "SELECT m.id, m.path, m.file_name, m.format_id, m.title, m.artist, m.album,
@@ -133,19 +138,17 @@ pub fn songs(
                 m.bitrate_kbps, m.sample_rate_hz, m.artwork_cache_path, m.added_at, m.updated_at,
                 EXISTS (SELECT 1 FROM favorites f WHERE f.file_id = m.id)
          FROM music_files m
-         WHERE 1=1 {search_clause} {favorite_clause}
+         {where_sql}
          ORDER BY {order}
-         LIMIT {limit_slot} OFFSET {offset_slot}"
+         LIMIT ? OFFSET ?"
     );
 
     let mut statement = connection.prepare(&sql)?;
     let limit = limit.clamp(1, 500) as i64;
     let offset = offset as i64;
-    let mut rows = if let Some(term) = &term {
-        statement.query(params![term, limit, offset])?
-    } else {
-        statement.query(params![limit, offset])?
-    };
+    args.push(&limit);
+    args.push(&offset);
+    let mut rows = statement.query(args.as_slice())?;
 
     let mut items = Vec::new();
     while let Some(row) = rows.next()? {

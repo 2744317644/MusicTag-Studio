@@ -67,10 +67,10 @@ fn scans_and_pages_a_hundred_and_forty_real_tracks() {
     assert_eq!(stats.track_count, 140);
     assert!(stats.total_bytes > 0);
 
-    let first = library::songs(&db, Some("copy-"), "title", false, 40, 0).unwrap();
+    let first = library::songs(&db, Some("copy-"), "title", false, None, 40, 0).unwrap();
     assert_eq!(first.total, 140);
     assert_eq!(first.items.len(), 40);
-    let second = library::songs(&db, Some("copy-"), "title", false, 40, 40).unwrap();
+    let second = library::songs(&db, Some("copy-"), "title", false, None, 40, 40).unwrap();
     assert_eq!(second.items.len(), 40);
     assert_ne!(first.items[0].id, second.items[0].id);
 

@@ -83,9 +83,12 @@ const _allFields = <_FieldSpec>[
 ];
 
 class TagEditorPage extends ConsumerStatefulWidget {
-  const TagEditorPage({super.key, required this.fileId});
+  const TagEditorPage({super.key, required this.fileId, this.embedded = false});
 
   final int fileId;
+
+  /// Renders the editor without its own scaffold, for the workspace side panel.
+  final bool embedded;
 
   @override
   ConsumerState<TagEditorPage> createState() => _TagEditorPageState();
@@ -533,9 +536,9 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.trArgs('Save failed: {error}', {
-            'error': '$error',
-          })),
+          content: Text(
+            context.trArgs('Save failed: {error}', {'error': '$error'}),
+          ),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -553,9 +556,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            context.tr('Cover images must be smaller than 12 MB.'),
-          ),
+          content: Text(context.tr('Cover images must be smaller than 12 MB.')),
         ),
       );
       return;
@@ -590,9 +591,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
           height: 420,
           child: entries.isEmpty
               ? Center(
-                  child: Text(
-                    context.tr('No saved edits for this file yet.'),
-                  ),
+                  child: Text(context.tr('No saved edits for this file yet.')),
                 )
               : ListView.separated(
                   itemCount: entries.length,
@@ -661,9 +660,9 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.trArgs('Revert failed: {error}', {
-            'error': '$error',
-          })),
+          content: Text(
+            context.trArgs('Revert failed: {error}', {'error': '$error'}),
+          ),
         ),
       );
     }
@@ -721,14 +720,76 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () => context.pop(),
-                child: Text(context.tr('Back to library')),
-              ),
+              if (!widget.embedded)
+                FilledButton(
+                  onPressed: () => context.pop(),
+                  child: Text(context.tr('Back to library')),
+                ),
             ],
           ),
         ),
       );
+    }
+
+    final content = Column(
+      children: [
+        _buildToolbar(theme, probe),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: widget.embedded
+                ? const EdgeInsets.fromLTRB(14, 4, 14, 24)
+                : const EdgeInsets.fromLTRB(28, 8, 28, 40),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1040),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (!widget.embedded) ...[
+                      _buildFileHeader(theme, probe),
+                      const SizedBox(height: 20),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final wide = constraints.maxWidth >= 820;
+                          final fields = _buildFields(theme);
+                          final artwork = _buildArtworkCard(theme);
+                          if (!wide) {
+                            return Column(
+                              children: [
+                                artwork,
+                                const SizedBox(height: 16),
+                                fields,
+                              ],
+                            );
+                          }
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(width: 300, child: artwork),
+                              const SizedBox(width: 20),
+                              Expanded(child: fields),
+                            ],
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                      _buildReadOnlyExtras(theme, probe),
+                    ] else ...[
+                      _buildCompactCover(theme),
+                      const SizedBox(height: 14),
+                      _buildFields(theme),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    if (widget.embedded) {
+      return ColoredBox(color: Colors.transparent, child: content);
     }
 
     return PopScope(
@@ -738,86 +799,43 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
       },
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: Column(
-            children: [
-              _buildToolbar(theme, probe),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(28, 8, 28, 40),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1040),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildFileHeader(theme, probe),
-                          const SizedBox(height: 20),
-                          LayoutBuilder(
-                            builder: (context, constraints) {
-                              final wide = constraints.maxWidth >= 820;
-                              final fields = _buildFields(theme);
-                              final artwork = _buildArtworkCard(theme);
-                              if (!wide) {
-                                return Column(
-                                  children: [
-                                    artwork,
-                                    const SizedBox(height: 16),
-                                    fields,
-                                  ],
-                                );
-                              }
-                              return Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  SizedBox(width: 300, child: artwork),
-                                  const SizedBox(width: 20),
-                                  Expanded(child: fields),
-                                ],
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 20),
-                          _buildReadOnlyExtras(theme, probe),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        body: SafeArea(child: content),
       ),
     );
   }
 
   Widget _buildToolbar(ThemeData theme, rust.AudioProbe probe) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 24, 10),
+      padding: widget.embedded
+          ? const EdgeInsets.fromLTRB(10, 8, 10, 4)
+          : const EdgeInsets.fromLTRB(20, 14, 24, 10),
       child: Row(
         children: [
-          IconButton(
-            tooltip: context.tr('Back'),
-            onPressed: () async {
-              if (_dirty) {
-                await _confirmLeave();
-              } else if (mounted) {
-                context.pop();
-              }
-            },
-            icon: const Icon(Icons.arrow_back),
-          ),
-          const SizedBox(width: 4),
+          if (!widget.embedded) ...[
+            IconButton(
+              tooltip: context.tr('Back'),
+              onPressed: () async {
+                if (_dirty) {
+                  await _confirmLeave();
+                } else if (mounted) {
+                  context.pop();
+                }
+              },
+              icon: const Icon(Icons.arrow_back),
+            ),
+            const SizedBox(width: 4),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   context.tr('Edit tags'),
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style:
+                      (widget.embedded
+                              ? theme.textTheme.titleMedium
+                              : theme.textTheme.titleLarge)
+                          ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 Text(
                   '${probe.formatLabel} · ${probe.fileName}',
@@ -832,7 +850,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
           ),
           if (_dirty)
             Padding(
-              padding: const EdgeInsets.only(right: 10),
+              padding: const EdgeInsets.only(right: 6),
               child: Chip(
                 label: Text(context.tr('Unsaved')),
                 visualDensity: VisualDensity.compact,
@@ -841,25 +859,29 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
             ),
           IconButton(
             tooltip: context.tr('Find online metadata'),
+            visualDensity: VisualDensity.compact,
             onPressed: _saving ? null : _findMetadata,
-            icon: const Icon(Icons.travel_explore_rounded),
+            icon: const Icon(Icons.travel_explore_rounded, size: 20),
           ),
-          IconButton(
-            tooltip: 'Undo',
-            onPressed: _undoStack.isEmpty ? null : _undo,
-            icon: const Icon(Icons.undo),
-          ),
-          IconButton(
-            tooltip: 'Redo',
-            onPressed: _redoStack.isEmpty ? null : _redo,
-            icon: const Icon(Icons.redo),
-          ),
+          if (!widget.embedded) ...[
+            IconButton(
+              tooltip: 'Undo',
+              onPressed: _undoStack.isEmpty ? null : _undo,
+              icon: const Icon(Icons.undo),
+            ),
+            IconButton(
+              tooltip: 'Redo',
+              onPressed: _redoStack.isEmpty ? null : _redo,
+              icon: const Icon(Icons.redo),
+            ),
+          ],
           IconButton(
             tooltip: 'Edit history',
+            visualDensity: VisualDensity.compact,
             onPressed: _showHistory,
-            icon: const Icon(Icons.history),
+            icon: const Icon(Icons.history, size: 20),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
           FilledButton.icon(
             onPressed: _saving ? null : _save,
             icon: _saving
@@ -868,7 +890,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.save_outlined),
+                : const Icon(Icons.save_outlined, size: 18),
             label: Text(_saving ? context.tr('Saving...') : context.tr('Save')),
           ),
         ],
@@ -1074,6 +1096,72 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
     );
   }
 
+  Widget _buildCompactCover(ThemeData theme) {
+    final bytes = _pendingCoverBytes ?? (_removeCover ? null : _coverBytes);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            width: 88,
+            height: 88,
+            color: theme.colorScheme.surfaceContainerHighest,
+            child: bytes == null
+                ? Icon(
+                    Icons.album_outlined,
+                    size: 36,
+                    color: theme.colorScheme.outline,
+                  )
+                : Image.memory(bytes, fit: BoxFit.cover),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.tr('Cover art'),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                context.tr('Front cover · JPG or PNG'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  TextButton.icon(
+                    onPressed: _pickCover,
+                    icon: const Icon(Icons.image_outlined, size: 16),
+                    label: Text(
+                      _artworks.isEmpty
+                          ? context.tr('Add cover')
+                          : context.tr('Replace cover'),
+                    ),
+                  ),
+                  if (_artworks.isNotEmpty || _pendingCoverBytes != null)
+                    TextButton(
+                      onPressed: _removeArtwork,
+                      child: Text(context.tr('Remove')),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildReadOnlyExtras(ThemeData theme, rust.AudioProbe probe) {
     final extras = probe.extraTags;
     if (extras.isEmpty) return const SizedBox.shrink();
@@ -1204,10 +1292,7 @@ class _HistoryTile extends StatelessWidget {
       ),
       trailing: onUndo == null
           ? null
-          : TextButton(
-              onPressed: onUndo,
-              child: Text(context.tr('Revert')),
-            ),
+          : TextButton(onPressed: onUndo, child: Text(context.tr('Revert'))),
     );
   }
 

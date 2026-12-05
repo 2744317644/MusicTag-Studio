@@ -82,6 +82,7 @@ SongPage librarySongs({
   String? search,
   required String sort,
   required bool favoriteOnly,
+  String? folderPrefix,
   required int limit,
   required int offset,
 }) => RustLib.instance.api.crateApiLibrarySongs(
@@ -89,6 +90,7 @@ SongPage librarySongs({
   search: search,
   sort: sort,
   favoriteOnly: favoriteOnly,
+  folderPrefix: folderPrefix,
   limit: limit,
   offset: offset,
 );

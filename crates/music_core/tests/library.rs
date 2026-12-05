@@ -45,6 +45,34 @@ fn field(name: &str, values: &[&str]) -> TagFieldValue {
 }
 
 #[test]
+fn folder_prefix_limits_songs_and_accepts_a_trailing_separator() {
+    let fixture = Fixture::new();
+    fixture.scan(false);
+    let root = fixture.music.canonicalize().unwrap();
+    let root_text = root.to_string_lossy();
+
+    let page =
+        library::songs(&fixture.db, None, "title", false, Some(&root_text), 50, 0).unwrap();
+    assert_eq!(page.total, 3);
+
+    let with_separator = format!("{}{}", root_text, std::path::MAIN_SEPARATOR);
+    let page =
+        library::songs(&fixture.db, None, "title", false, Some(&with_separator), 50, 0).unwrap();
+    assert_eq!(page.total, 3);
+
+    let unrelated = fixture
+        .music
+        .parent()
+        .unwrap()
+        .join("somewhere-else")
+        .to_string_lossy()
+        .to_string();
+    let page =
+        library::songs(&fixture.db, None, "title", false, Some(&unrelated), 50, 0).unwrap();
+    assert_eq!(page.total, 0);
+}
+
+#[test]
 fn scans_real_audio_and_skips_unchanged_files() {
     let fixture = Fixture::new();
     let report = fixture.scan(false);
@@ -55,7 +83,7 @@ fn scans_real_audio_and_skips_unchanged_files() {
     let stats = library::stats(&fixture.db).unwrap();
     assert_eq!(stats.track_count, 3);
 
-    let page = library::songs(&fixture.db, None, "title", false, 50, 0).unwrap();
+    let page = library::songs(&fixture.db, None, "title", false, None, 50, 0).unwrap();
     assert_eq!(page.total, 3);
     assert_eq!(page.items.len(), 3);
     assert!(page.items.iter().any(|song| song.format_id == "flac"));
@@ -108,13 +136,13 @@ fn tags_feed_albums_artists_search_and_favorites() {
         .iter()
         .any(|artist| artist.name == "林间乐队" && artist.track_count == 1));
 
-    let found = library::songs(&fixture.db, Some("Moonlit"), "added", false, 20, 0).unwrap();
+    let found = library::songs(&fixture.db, Some("Moonlit"), "added", false, None, 20, 0).unwrap();
     assert_eq!(found.total, 1);
     assert_eq!(found.items[0].artist.as_deref(), Some("林间乐队; Guest"));
 
     let song_id = found.items[0].id;
     assert!(library::set_favorite(&fixture.db, song_id, true).unwrap());
-    let favorites = library::songs(&fixture.db, None, "title", true, 20, 0).unwrap();
+    let favorites = library::songs(&fixture.db, None, "title", true, None, 20, 0).unwrap();
     assert_eq!(favorites.total, 1);
     assert!(favorites.items[0].is_favorite);
 
@@ -151,7 +179,7 @@ fn caches_embedded_artwork_and_prunes_removed_files() {
     music_core::metadata::write::edit_tags(&request).unwrap();
     fixture.scan(true);
 
-    let page = library::songs(&fixture.db, None, "title", false, 10, 0).unwrap();
+    let page = library::songs(&fixture.db, None, "title", false, None, 10, 0).unwrap();
     let song = page
         .items
         .iter()

@@ -61,7 +61,7 @@ impl Fixture {
     }
 
     fn id_for(&self, path: &Path) -> i32 {
-        songs(&self.db, None, "title", false, 50, 0)
+        songs(&self.db, None, "title", false, None, 50, 0)
             .expect("songs")
             .items
             .into_iter()
@@ -129,7 +129,7 @@ fn rename_plan_apply_and_undo_move_the_file_and_database_row() {
     let canonical_expected = std::fs::canonicalize(&expected).expect("canonical target");
     assert_eq!(history[0].new_path, plain_path(&canonical_expected));
 
-    let indexed = songs(&fixture.db, None, "title", false, 10, 0).expect("songs");
+    let indexed = songs(&fixture.db, None, "title", false, None, 10, 0).expect("songs");
     assert_eq!(indexed.items.len(), 1);
     assert_eq!(indexed.items[0].path, plain_path(&canonical_expected));
 
@@ -137,7 +137,7 @@ fn rename_plan_apply_and_undo_move_the_file_and_database_row() {
     assert_eq!(undone.status, "undone");
     assert!(fixture.path.exists());
     assert!(!expected.exists());
-    let restored = songs(&fixture.db, None, "title", false, 10, 0).expect("songs after undo");
+    let restored = songs(&fixture.db, None, "title", false, None, 10, 0).expect("songs after undo");
     let canonical_original = std::fs::canonicalize(&fixture.path).expect("canonical source");
     assert_eq!(restored.items[0].path, plain_path(&canonical_original));
 }

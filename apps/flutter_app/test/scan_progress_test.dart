@@ -34,7 +34,7 @@ void main() {
             (ref) async => FakeLibraryRepository(),
           ),
         ],
-        child: MusicTagApp(router: createAppRouter()),
+        child: MusicTagApp(router: createAppRouter(initialLocation: '/home')),
       ),
     );
     await tester.pumpAndSettle();

@@ -40,3 +40,6 @@ backups/
 dist/
 .tmp/
 .secrets/
+
+# 本地参考软件截图（包含本机路径，不发布）
+docs/reference/

@@ -525,6 +525,7 @@ pub fn library_songs(
     search: Option<String>,
     sort: String,
     favorite_only: bool,
+    folder_prefix: Option<String>,
     limit: u32,
     offset: u32,
 ) -> Result<SongPage, String> {
@@ -533,6 +534,7 @@ pub fn library_songs(
         search.as_deref(),
         &sort,
         favorite_only,
+        folder_prefix.as_deref(),
         limit,
         offset,
     )

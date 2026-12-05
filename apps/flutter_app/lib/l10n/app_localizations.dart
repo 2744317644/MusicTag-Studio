@@ -74,6 +74,41 @@ class AppLocalizations {
     'Add favorite': '添加收藏',
     'Remove favorite': '取消收藏',
 
+    // Workspace
+    'File': '文件',
+    'Edit': '编辑',
+    'View': '视图',
+    'Help': '帮助',
+    'Open folder...': '打开文件夹…',
+    'Import files...': '导入文件…',
+    'Select all': '全选',
+    'Clear selection': '清除选择',
+    'Set front cover': '设置封面',
+    'Rename': '重命名',
+    'Normalize': '规范化',
+    'Front cover': '封面',
+    'Rename from tags': '按标签重命名',
+    'Normalize text': '文本规范化',
+    'Tag sources': '标签源',
+    'Open folder': '打开文件夹',
+    'Open a music folder to begin': '打开一个音乐文件夹开始',
+    'Files are listed directly from the folder. Tags, covers and lyrics stay on this device.':
+        '直接列出文件夹中的文件。标签、封面和歌词都保存在本机。',
+    'Filter title, artist, album...': '过滤标题、艺术家、专辑…',
+    'Scanning folder and reading tags...': '正在扫描文件夹并读取标签…',
+    'Scanned {total} files: {added} added, {updated} updated, {skipped} unchanged.':
+        '已扫描 {total} 个文件：新增 {added}，更新 {updated}，未变化 {skipped}。',
+    'Could not open folder: {error}': '无法打开文件夹：{error}',
+    'Could not load songs: {error}': '无法加载歌曲：{error}',
+    'Select a track to edit its tags': '选择一首歌曲以编辑标签',
+    'Save tags': '保存标签',
+    'Folder': '文件夹',
+    'Album artist': '专辑艺术家',
+    'This platform did not provide a readable folder path.':
+        '此平台没有提供可读取的文件夹路径。',
+    '{count} selected': '已选 {count} 首',
+    '{count} tracks': '{count} 首',
+
     // Home
     'Your music, your rules.': '你的音乐，由你掌控。',
     'A private, offline-first workspace for the tags, covers and files you already own.':
@@ -174,7 +209,6 @@ class AppLocalizations {
         '本地优先的元数据、SQLite 音乐库和安全批量工具。',
     'Flutter (Material 3, Riverpod, go_router) on top of a Rust metadata core using Lofty. The SQLite library, verified tag/artwork writer, editor, batch tools and optional MusicBrainz matching are implemented.': 'Flutter（Material 3、Riverpod、go_router）结合基于 Lofty 的 Rust 元数据核心。已实现 SQLite 音乐库、可验证的标签/封面写入、编辑器、批量工具和可选的 MusicBrainz 匹配。',
     'Engine unavailable': '引擎不可用',
-    'Album artist': '专辑艺术家',
     'Track number': '音轨号',
     'Track total': '音轨总数',
     'Disc number': '碟号',
@@ -291,7 +325,6 @@ class AppLocalizations {
     '{count} of {total} file(s) updated.': '已更新 {count}/{total} 个文件。',
     'Could not apply the cover: {error}': '无法应用封面：{error}',
     'Batch operation failed: {error}': '批量操作失败：{error}',
-    'Folder': '文件夹',
     'Looking for covers on Cover Art Archive...': '正在 Cover Art Archive 查找封面…',
     'Cover': '封面',
     'No cover': '无封面',

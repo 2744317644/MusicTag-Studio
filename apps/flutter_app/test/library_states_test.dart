@@ -17,6 +17,7 @@ class _ThrowingRepository extends FakeLibraryRepository {
     String? search,
     String sort = 'title',
     bool favoriteOnly = false,
+    String? folderPrefix,
     int limit = 200,
     int offset = 0,
   }) {

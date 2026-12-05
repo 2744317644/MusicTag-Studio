@@ -20,7 +20,7 @@ Widget buildApp() {
         (ref) async => FakeLibraryRepository(),
       ),
     ],
-    child: MusicTagApp(router: createAppRouter()),
+    child: MusicTagApp(router: createAppRouter(initialLocation: '/home')),
   );
 }
 

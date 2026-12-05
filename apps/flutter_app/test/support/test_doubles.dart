@@ -31,7 +31,8 @@ class FakeCoreEngine implements CoreEngine {
 
   @override
   Future<rust.AudioProbe> probe(String path) async {
-    throw UnimplementedError('probe is not used by this test');
+    final name = path.split(RegExp(r'[\\/]')).last;
+    return buildProbe(fileName: name);
   }
 
   @override
@@ -185,11 +186,17 @@ class FakeLibraryRepository implements LibraryRepository {
     String? search,
     String sort = 'title',
     bool favoriteOnly = false,
+    String? folderPrefix,
     int limit = 200,
     int offset = 0,
   }) {
     var rows = _songs.where((song) {
       if (favoriteOnly && !song.isFavorite) return false;
+      if (folderPrefix != null &&
+          folderPrefix.isNotEmpty &&
+          !song.path.startsWith(folderPrefix)) {
+        return false;
+      }
       if (search == null || search.isEmpty) return true;
       final needle = search.toLowerCase();
       return [song.title, song.artist, song.album, song.fileName]
