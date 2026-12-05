@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Optional MusicBrainz / Cover Art Archive lookups. Tag editing stays offline. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="MusicTag Studio"
         android:name="${applicationName}"

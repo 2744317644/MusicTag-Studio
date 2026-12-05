@@ -67,7 +67,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -2010636608;
+  int get rustContentHash => -242089136;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -159,6 +159,23 @@ abstract class RustLibApi extends BaseApi {
   HistoryUndoOutcome crateApiLibraryUndoEdit({
     required String dbPath,
     required PlatformInt64 historyId,
+  });
+
+  BigInt crateApiOnlineCacheClear({
+    required String dbPath,
+    required String prefix,
+  });
+
+  String? crateApiOnlineCacheGet({
+    required String dbPath,
+    required String cacheKey,
+  });
+
+  void crateApiOnlineCachePut({
+    required String dbPath,
+    required String cacheKey,
+    required String payload,
+    required BigInt ttlSeconds,
   });
 
   Future<AudioProbe> crateApiProbeAudioFile({required String path});
@@ -759,6 +776,97 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  BigInt crateApiOnlineCacheClear({
+    required String dbPath,
+    required String prefix,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dbPath, serializer);
+          sse_encode_String(prefix, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_u_64,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiOnlineCacheClearConstMeta,
+        argValues: [dbPath, prefix],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiOnlineCacheClearConstMeta => const TaskConstMeta(
+    debugName: "online_cache_clear",
+    argNames: ["dbPath", "prefix"],
+  );
+
+  @override
+  String? crateApiOnlineCacheGet({
+    required String dbPath,
+    required String cacheKey,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dbPath, serializer);
+          sse_encode_String(cacheKey, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiOnlineCacheGetConstMeta,
+        argValues: [dbPath, cacheKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiOnlineCacheGetConstMeta => const TaskConstMeta(
+    debugName: "online_cache_get",
+    argNames: ["dbPath", "cacheKey"],
+  );
+
+  @override
+  void crateApiOnlineCachePut({
+    required String dbPath,
+    required String cacheKey,
+    required String payload,
+    required BigInt ttlSeconds,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dbPath, serializer);
+          sse_encode_String(cacheKey, serializer);
+          sse_encode_String(payload, serializer);
+          sse_encode_u_64(ttlSeconds, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiOnlineCachePutConstMeta,
+        argValues: [dbPath, cacheKey, payload, ttlSeconds],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiOnlineCachePutConstMeta => const TaskConstMeta(
+    debugName: "online_cache_put",
+    argNames: ["dbPath", "cacheKey", "payload", "ttlSeconds"],
+  );
+
+  @override
   Future<AudioProbe> crateApiProbeAudioFile({required String path}) {
     return handler.executeNormal(
       NormalTask(
@@ -768,7 +876,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 24,
             port: port_,
           );
         },
@@ -800,7 +908,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 25,
             port: port_,
           );
         },
@@ -826,7 +934,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_storage_self_test,
@@ -852,7 +960,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 27,
             port: port_,
           );
         },

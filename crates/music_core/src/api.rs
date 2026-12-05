@@ -634,6 +634,29 @@ pub fn library_remove_folder(db_path: String, folder_id: i32) -> Result<bool, St
         .map_err(|error| error.to_api_string())
 }
 
+#[flutter_rust_bridge::frb(sync)]
+pub fn online_cache_get(db_path: String, cache_key: String) -> Result<Option<String>, String> {
+    crate::library::cache_get(Path::new(&db_path), &cache_key)
+        .map_err(|error| error.to_api_string())
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn online_cache_put(
+    db_path: String,
+    cache_key: String,
+    payload: String,
+    ttl_seconds: u64,
+) -> Result<(), String> {
+    crate::library::cache_put(Path::new(&db_path), &cache_key, &payload, ttl_seconds)
+        .map_err(|error| error.to_api_string())
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn online_cache_clear(db_path: String, prefix: String) -> Result<u64, String> {
+    crate::library::cache_clear(Path::new(&db_path), &prefix)
+        .map_err(|error| error.to_api_string())
+}
+
 pub async fn batch_edit(request: BatchEditRequest) -> Result<BatchEditReport, String> {
     Ok(crate::metadata::batch::batch_edit(&request))
 }

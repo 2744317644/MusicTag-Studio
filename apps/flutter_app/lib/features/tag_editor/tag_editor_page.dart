@@ -10,7 +10,9 @@ import 'package:go_router/go_router.dart';
 import '../../core/engine/core_engine.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/library_repository.dart';
+import '../../data/online/online_metadata.dart';
 import '../../src/rust/api.dart' as rust;
+import 'metadata_search_dialog.dart';
 
 class _FieldSpec {
   const _FieldSpec(
@@ -234,6 +236,43 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
     };
   }
 
+  Future<void> _findMetadata() async {
+    final selection = await showDialog<MetadataSelection>(
+      context: context,
+      builder: (context) => MetadataSearchDialog(
+        initialTitle: _controllers['title']?.text ?? '',
+        initialArtist: _controllers['artist']?.text ?? '',
+        initialAlbum: _controllers['album']?.text ?? '',
+      ),
+    );
+    if (!mounted || selection == null) return;
+    _restoring = true;
+    _undoStack.add(_currentValues());
+    if (_undoStack.length > 100) _undoStack.removeAt(0);
+    _redoStack.clear();
+    for (final entry in selection.fields.entries) {
+      final controller = _controllers[entry.key];
+      if (controller == null) continue;
+      controller.text = entry.value;
+    }
+    _restoring = false;
+    setState(() {
+      if (selection.coverBytes != null) {
+        _pendingCoverBytes = selection.coverBytes;
+        _removeCover = false;
+      }
+      _dirty = _hasChanges;
+    });
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Staged from MusicBrainz. Review the fields, then press Save.',
+        ),
+      ),
+    );
+  }
+
   bool get _hasChanges {
     if (_pendingCoverBytes != null || _removeCover) return true;
     if (_compilation != _savedCompilation) return true;
@@ -369,8 +408,8 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
                       '${_labelFor(update.field)}: '
-                      '${_savedValues[update.field]?.isEmpty ?? true ? "—" : _savedValues[update.field]}'
-                      '  →  ${update.values.isEmpty ? "clear" : update.values.join("; ")}',
+                      '${_savedValues[update.field]?.isEmpty ?? true ? "-" : _savedValues[update.field]}'
+                      '  -> ${update.values.isEmpty ? "clear" : update.values.join("; ")}',
                     ),
                   ),
                 if (artwork.isNotEmpty)
@@ -473,7 +512,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Saved and verified · ${result.diffs.length} field'
+            'Saved and verified 路 ${result.diffs.length} field'
             '${result.diffs.length == 1 ? "" : "s"} changed',
           ),
         ),
@@ -749,7 +788,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
                   ),
                 ),
                 Text(
-                  '${probe.formatLabel} · ${probe.fileName}',
+                  '${probe.formatLabel} 路 ${probe.fileName}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -768,6 +807,11 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
                 backgroundColor: theme.colorScheme.tertiaryContainer,
               ),
             ),
+          IconButton(
+            tooltip: 'Find online metadata',
+            onPressed: _saving ? null : _findMetadata,
+            icon: const Icon(Icons.travel_explore_rounded),
+          ),
           IconButton(
             tooltip: 'Undo',
             onPressed: _undoStack.isEmpty ? null : _undo,
@@ -793,7 +837,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.save_outlined),
-            label: Text(_saving ? 'Saving…' : 'Save'),
+            label: Text(_saving ? 'Saving...' : 'Save'),
           ),
         ],
       ),
@@ -816,7 +860,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
               ),
               const SizedBox(height: 4),
               Text(
-                '${probe.formatLabel} · ${formatDuration(probe.durationMs)} · '
+                '${probe.formatLabel} 路 ${formatDuration(probe.durationMs)} 路 '
                 '${formatBytes(probe.fileSize)}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -939,7 +983,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
     final bytes = _pendingCoverBytes ?? (_removeCover ? null : _coverBytes);
     return _EditorCard(
       title: 'Cover art',
-      subtitle: 'Front cover · JPG or PNG',
+      subtitle: 'Front cover 路 JPG or PNG',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -963,7 +1007,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
           if (_artworks.isNotEmpty)
             Text(
               '${_artworks.length} embedded picture'
-              '${_artworks.length == 1 ? "" : "s"} · first is shown',
+              '${_artworks.length == 1 ? "" : "s"} 路 first is shown',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -1104,7 +1148,7 @@ class _HistoryTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            diffs.isEmpty ? 'Metadata edit' : diffs.join(' · '),
+            diffs.isEmpty ? 'Metadata edit' : diffs.join(' 路 '),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -1132,7 +1176,7 @@ class _HistoryTile extends StatelessWidget {
         final field = item['field']?.toString() ?? 'field';
         final before = item['before']?.toString() ?? '';
         final after = item['after']?.toString() ?? '';
-        return '$field: ${before.isEmpty ? "—" : before} → '
+        return '$field: ${before.isEmpty ? "-" : before}  ->  '
             '${after.isEmpty ? "clear" : after}';
       }).toList();
     } catch (_) {

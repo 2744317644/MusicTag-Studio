@@ -369,3 +369,53 @@ pub fn remove_folder(db_path: &Path, folder_id: i32) -> CoreResult<bool> {
     )?;
     Ok(removed > 0)
 }
+
+/// Reads a non-expired cached provider payload.
+pub fn cache_get(db_path: &Path, cache_key: &str) -> CoreResult<Option<String>> {
+    let connection = db::open_database(db_path)?;
+    let payload: Option<String> = connection
+        .query_row(
+            "SELECT payload FROM online_cache
+             WHERE cache_key = ?1 AND (expires_at IS NULL OR expires_at > ?2)",
+            params![cache_key, db::now_seconds() as i64],
+            |row| row.get(0),
+        )
+        .optional()?;
+    Ok(payload)
+}
+
+/// Stores a provider payload. A `ttl_seconds` of 0 means "never expires".
+pub fn cache_put(
+    db_path: &Path,
+    cache_key: &str,
+    payload: &str,
+    ttl_seconds: u64,
+) -> CoreResult<()> {
+    let connection = db::open_database(db_path)?;
+    let now = db::now_seconds() as i64;
+    let expires_at = if ttl_seconds == 0 {
+        None
+    } else {
+        Some(now + ttl_seconds as i64)
+    };
+    connection.execute(
+        "INSERT INTO online_cache (cache_key, payload, fetched_at, expires_at)
+         VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(cache_key) DO UPDATE SET
+            payload = excluded.payload,
+            fetched_at = excluded.fetched_at,
+            expires_at = excluded.expires_at",
+        params![cache_key, payload, now, expires_at],
+    )?;
+    Ok(())
+}
+
+/// Deletes cached entries whose key starts with `prefix`.
+pub fn cache_clear(db_path: &Path, prefix: &str) -> CoreResult<u64> {
+    let connection = db::open_database(db_path)?;
+    let removed = connection.execute(
+        "DELETE FROM online_cache WHERE cache_key LIKE ?1 || '%'",
+        params![prefix],
+    )?;
+    Ok(removed as u64)
+}

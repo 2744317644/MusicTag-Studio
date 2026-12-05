@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme_mode.dart';
 import '../../core/engine/core_engine.dart';
+import '../../data/online/online_settings.dart';
 import '../diagnostics/storage_self_test_dialog.dart';
 import '../library/import_actions.dart';
 import '../shared/page_header.dart';
@@ -431,81 +432,45 @@ class _FileAccessSection extends ConsumerWidget {
   }
 }
 
-class _OnlineSection extends StatelessWidget {
+class _OnlineSection extends ConsumerWidget {
   const _OnlineSection();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final settings = ref.watch(onlineSettingsProvider);
     return _SettingsCard(
       icon: Icons.cloud_outlined,
       title: 'Online metadata',
       description:
-          'Optional providers. Offline editing never waits for the network.',
+          'Optional MusicBrainz and Cover Art Archive lookups. Offline editing '
+          'never waits for the network.',
       child: Column(
         children: [
-          for (final provider in const [
-            (
-              'MusicBrainz',
-              'Artist, release, recording and release group search.',
-            ),
-            (
-              'Cover Art Archive',
-              'Front cover lookup by MusicBrainz release ID.',
-            ),
-          ])
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface.withValues(alpha: 0.6),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(provider.$1, style: theme.textTheme.bodyMedium),
-                          const SizedBox(height: 2),
-                          Text(
-                            provider.$2,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        'Phase 5',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          const SizedBox(height: 4),
+          _ProviderSwitch(
+            title: 'MusicBrainz',
+            description:
+                'Recording, artist, release and year search. One request per '
+                'second with a descriptive User-Agent.',
+            enabled: settings.musicBrainzEnabled,
+            onChanged: (value) => ref
+                .read(onlineSettingsProvider.notifier)
+                .setMusicBrainzEnabled(value),
+          ),
+          const SizedBox(height: 8),
+          _ProviderSwitch(
+            title: 'Cover Art Archive',
+            description:
+                'Front cover lookup by MusicBrainz release ID, applied as '
+                'embedded artwork.',
+            enabled: settings.coverArtEnabled,
+            onChanged: (value) => ref
+                .read(onlineSettingsProvider.notifier)
+                .setCoverArtEnabled(value),
+          ),
+          const SizedBox(height: 12),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
                 Icons.info_outline_rounded,
@@ -515,8 +480,9 @@ class _OnlineSection extends StatelessWidget {
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  'Requests will respect rate limits, policy and a descriptive '
-                  'User-Agent, with caching and cancellation.',
+                  'Responses are cached in the local SQLite database for 7 days '
+                  '(covers 30 days). Disable a provider and it is never contacted; '
+                  'tag writing stays completely local.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -524,6 +490,53 @@ class _OnlineSection extends StatelessWidget {
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProviderSwitch extends StatelessWidget {
+  const _ProviderSwitch({
+    required this.title,
+    required this.description,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String description;
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: theme.textTheme.bodyMedium),
+                const SizedBox(height: 2),
+                Text(
+                  description,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Switch(value: enabled, onChanged: onChanged),
         ],
       ),
     );
@@ -540,14 +553,14 @@ class _AboutSection extends ConsumerWidget {
     return _SettingsCard(
       icon: Icons.graphic_eq_rounded,
       title: 'About MusicTag Studio',
-      description: 'Phase 1 foundation · local-first music metadata.',
+      description: 'Local-first music metadata · Phase 5 online matching.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'Flutter (Material 3, Riverpod, go_router) on top of a Rust metadata '
-            'core using Lofty. The SQLite library index, tag writer, artwork '
-            'editor and online matching follow in later phases.',
+            'core using Lofty. The SQLite library, verified tag/artwork writer, '
+            'editor, batch tools and optional MusicBrainz matching are implemented.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
               height: 1.5,
@@ -557,7 +570,7 @@ class _AboutSection extends ConsumerWidget {
           Row(
             children: [
               Text(
-                'App 0.1.0',
+                'App 0.1.1',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

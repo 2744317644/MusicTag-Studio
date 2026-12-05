@@ -173,3 +173,25 @@ fn caches_embedded_artwork_and_prunes_removed_files() {
     assert!(library::remove_folder(&fixture.db, folders[0].id).unwrap());
     assert_eq!(library::stats(&fixture.db).unwrap().track_count, 0);
 }
+
+#[test]
+fn online_cache_roundtrip_and_clear() {
+    let fixture = Fixture::new();
+    fixture.scan(false);
+    library::cache_put(&fixture.db, "mb:search:test", "{\"ok\":true}", 3600).unwrap();
+    assert_eq!(
+        library::cache_get(&fixture.db, "mb:search:test").unwrap(),
+        Some("{\"ok\":true}".to_string())
+    );
+    library::cache_put(&fixture.db, "mb:expired", "old", 0).unwrap();
+    assert_eq!(
+        library::cache_get(&fixture.db, "mb:expired").unwrap(),
+        Some("old".to_string())
+    );
+    assert_eq!(library::cache_clear(&fixture.db, "mb:search").unwrap(), 1);
+    assert!(library::cache_get(&fixture.db, "mb:search:test").unwrap().is_none());
+    assert_eq!(
+        library::cache_get(&fixture.db, "mb:expired").unwrap(),
+        Some("old".to_string())
+    );
+}

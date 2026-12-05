@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2010636608;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -242089136;
 
 // Section: executor
 
@@ -710,6 +710,106 @@ fn wire__crate__api__library_undo_edit_impl(
             deserializer.end();
             transform_result_sse::<_, String>((move || {
                 let output_ok = crate::api::library_undo_edit(api_db_path, api_history_id)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__online_cache_clear_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "online_cache_clear",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_db_path = <String>::sse_decode(&mut deserializer);
+            let api_prefix = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::api::online_cache_clear(api_db_path, api_prefix)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__online_cache_get_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "online_cache_get",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_db_path = <String>::sse_decode(&mut deserializer);
+            let api_cache_key = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::api::online_cache_get(api_db_path, api_cache_key)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__online_cache_put_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "online_cache_put",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_db_path = <String>::sse_decode(&mut deserializer);
+            let api_cache_key = <String>::sse_decode(&mut deserializer);
+            let api_payload = <String>::sse_decode(&mut deserializer);
+            let api_ttl_seconds = <u64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, String>((move || {
+                let output_ok = crate::api::online_cache_put(
+                    api_db_path,
+                    api_cache_key,
+                    api_payload,
+                    api_ttl_seconds,
+                )?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -1727,9 +1827,9 @@ fn pde_ffi_dispatcher_primary_impl(
         5 => wire__crate__api__inspect_file_impl(port, ptr, rust_vec_len, data_len),
         12 => wire__crate__api__library_import_files_impl(port, ptr, rust_vec_len, data_len),
         15 => wire__crate__api__library_scan_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__probe_audio_file_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__read_artwork_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__save_tag_edit_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__probe_audio_file_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__read_artwork_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__save_tag_edit_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1758,7 +1858,10 @@ fn pde_ffi_dispatcher_sync_impl(
         18 => wire__crate__api__library_songs_impl(ptr, rust_vec_len, data_len),
         19 => wire__crate__api__library_stats_impl(ptr, rust_vec_len, data_len),
         20 => wire__crate__api__library_undo_edit_impl(ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__run_storage_self_test_impl(ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__online_cache_clear_impl(ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__online_cache_get_impl(ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__online_cache_put_impl(ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__run_storage_self_test_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }

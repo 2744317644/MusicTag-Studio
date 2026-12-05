@@ -244,6 +244,22 @@ void main() {
     expect(stats.trackCount, 7);
     expect(stats.totalBytes.toInt(), greaterThan(0));
 
+    rust.onlineCachePut(
+      dbPath: dbPath,
+      cacheKey: 'mb:probe',
+      payload: '{"ok":true}',
+      ttlSeconds: BigInt.from(60),
+    );
+    expect(
+      rust.onlineCacheGet(dbPath: dbPath, cacheKey: 'mb:probe'),
+      '{"ok":true}',
+    );
+    expect(
+      rust.onlineCacheClear(dbPath: dbPath, prefix: 'mb:'),
+      BigInt.from(1),
+    );
+    expect(rust.onlineCacheGet(dbPath: dbPath, cacheKey: 'mb:probe'), isNull);
+
     final search = rust.librarySongs(
       dbPath: dbPath,
       search: 'silence',
@@ -369,4 +385,3 @@ void main() {
     expect(report.durationMs.toInt(), greaterThanOrEqualTo(0));
   });
 }
-

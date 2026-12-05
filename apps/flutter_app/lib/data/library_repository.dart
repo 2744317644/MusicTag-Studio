@@ -66,6 +66,12 @@ abstract interface class LibraryRepository {
   List<rust.EditHistoryEntry> editHistory({String? filePath, int limit = 50});
 
   rust.HistoryUndoOutcome undoEdit(int historyId);
+
+  String? cacheGet(String key);
+
+  void cachePut(String key, String payload, {Duration ttl = Duration.zero});
+
+  int cacheClear(String prefix);
 }
 
 class RustLibraryRepository implements LibraryRepository {
@@ -185,6 +191,24 @@ class RustLibraryRepository implements LibraryRepository {
   @override
   rust.HistoryUndoOutcome undoEdit(int historyId) =>
       rust.libraryUndoEdit(dbPath: location.dbPath, historyId: historyId);
+
+  @override
+  String? cacheGet(String key) =>
+      rust.onlineCacheGet(dbPath: location.dbPath, cacheKey: key);
+
+  @override
+  void cachePut(String key, String payload, {Duration ttl = Duration.zero}) {
+    rust.onlineCachePut(
+      dbPath: location.dbPath,
+      cacheKey: key,
+      payload: payload,
+      ttlSeconds: BigInt.from(ttl.inSeconds),
+    );
+  }
+
+  @override
+  int cacheClear(String prefix) =>
+      rust.onlineCacheClear(dbPath: location.dbPath, prefix: prefix).toInt();
 }
 
 final libraryLocationProvider = FutureProvider<LibraryLocation>((ref) async {

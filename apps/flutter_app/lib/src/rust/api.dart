@@ -132,6 +132,30 @@ bool libraryRemoveFolder({required String dbPath, required int folderId}) =>
       folderId: folderId,
     );
 
+String? onlineCacheGet({required String dbPath, required String cacheKey}) =>
+    RustLib.instance.api.crateApiOnlineCacheGet(
+      dbPath: dbPath,
+      cacheKey: cacheKey,
+    );
+
+void onlineCachePut({
+  required String dbPath,
+  required String cacheKey,
+  required String payload,
+  required BigInt ttlSeconds,
+}) => RustLib.instance.api.crateApiOnlineCachePut(
+  dbPath: dbPath,
+  cacheKey: cacheKey,
+  payload: payload,
+  ttlSeconds: ttlSeconds,
+);
+
+BigInt onlineCacheClear({required String dbPath, required String prefix}) =>
+    RustLib.instance.api.crateApiOnlineCacheClear(
+      dbPath: dbPath,
+      prefix: prefix,
+    );
+
 Future<BatchEditReport> batchEdit({required BatchEditRequest request}) =>
     RustLib.instance.api.crateApiBatchEdit(request: request);
 

@@ -79,6 +79,10 @@ jobs:
           mkdir -p dist
           cp apps/flutter_app/build/app/outputs/flutter-apk/app-release.apk \
              dist/MusicTagStudio-0.1.1-android.apk
+      - name: Verify pinned APK signature
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs dist/MusicTagStudio-0.1.1-android.apk
       - uses: actions/upload-artifact@v4
         with:
           name: android-release
@@ -109,6 +113,7 @@ jobs:
           cp -R apps/flutter_app/build/ios/iphoneos/Runner.app dist/Payload/
           cd dist
           zip -qry MusicTagStudio-0.1.1-ios-unsigned.ipa Payload
+          unzip -l MusicTagStudio-0.1.1-ios-unsigned.ipa | grep 'Payload/Runner.app/Info.plist'
       - uses: actions/upload-artifact@v4
         with:
           name: ios-release

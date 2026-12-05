@@ -45,6 +45,7 @@ music_core (Rust crate)
 | `libraryImportFiles(dbPath, paths, artworkDir)` | ❌ | 索引显式选择的文件 |
 | `libraryStats / librarySongs / libraryAlbums / libraryArtists / libraryGenres / libraryFolders` | ✅ | 从 SQLite 查询统计、歌曲、聚合列表（limit/offset） |
 | `libraryAlbumTracks / librarySetFavorite / libraryRemoveFolder` | ✅ | 专辑曲目、收藏切换、移除已索引文件夹 |
+| `onlineCacheGet / onlineCachePut / onlineCacheClear` | ✅ | 在线元数据缓存读取、写入（带 TTL）、按前缀清理 |
 | `runStorageSelfTest()` | ✅ | 在临时目录执行真实写入/校验/冲突回滚自检 |
 
 错误以 `"E_XXX: message"` 字符串跨 FFI，Dart 侧可直接展示，后续可映射为本地化文案。
@@ -122,8 +123,8 @@ SQLite 由 Rust `rusqlite`（bundled）管理，与音乐文件分离，可随�
 - `music_files`：路径/格式/大小/mtime、标签快照、专辑外键、封面缓存路径、收藏。
 - `albums`、`artists`、`genres` + `file_artists` / `file_genres` 多值关联。
 - `favorites`、`scan_history`、`edit_history`（Phase 4 使用，schema v2 含 `after_sha256` /
-  `status` / `undone_at`）；`batch_jobs`、`online_cache`、`app_settings` 表已建立，
-  业务写入留给后续 Phase。
+  `status` / `undone_at`）；`online_cache` 由 Phase 5 使用（key/payload/expires_at）；
+  `batch_jobs`、`app_settings` 表已建立，业务写入留给后续 Phase。
 - `PRAGMA user_version` 迁移；`foreign_keys=ON`、WAL、busy_timeout。
 
 扫描语义：递归跳过隐藏目录/`@eaDir` 等系统目录；按 size + mtime 增量跳过；
@@ -134,14 +135,20 @@ SQLite 由 Rust `rusqlite`（bundled）管理，与音乐文件分离，可随�
 数据库位置由 Flutter 通过 `path_provider` 解析：应用支持目录下
 `library/music_library.sqlite3` 与 `library/artwork/`，再作为路径传入 Rust。
 
-## 7. 在线服务（Phase 5）
+## 7. 在线服务（Phase 5 已实现）
 
-Provider Adapter：`MetadataProvider` 接口 + MusicBrainz / Cover Art Archive 实现。
+网络层在 Dart（Dio），离线标签引擎保持无网络依赖；缓存写入 Rust 管理的 SQLite：
 
-- 独立开关，默认关闭或显式启用。
-- 统一 User-Agent、限流（MusicBrainz 1 req/s）、指数退避、超时、取消。
-- 响应写入 `online_cache`（带 TTL），断网走缓存/明确提示。
-- 任何在线结果必须经用户逐字段确认后才进入写入队列。
+- `MusicBrainzMetadataService`：录音搜索（标题/艺术家/专辑）、按 score 排序；封面列表来自
+  Cover Art Archive；`DioOnlineHttpClient` 统一 User-Agent、超时、503/断网可读错误。
+- `RequestThrottle` 保证请求间隔 ≥ 1 秒；搜索缓存 7 天、封面缓存 30 天，键为
+  `mb:search:*` / `caa:release:*`，经 `onlineCacheGet/Put/Clear` 落到 `online_cache`。
+- 设置页可分别关闭 MusicBrainz 与 Cover Art Archive，默认关闭；关闭时不发起网络请求。
+- 选择结果只回填编辑器草稿并标记未保存，必须人工保存才进入已验证写入管线。
+- 封面下载限制 HTTPS、≤12 MB，并校验 PNG/JPEG 文件签名。
+
+已知边界：`coverartarchive.org` 会 307 重定向到 `archive.org`，部分网络不可达；应用会
+显示错误并保持离线可用，不做静默失败。
 
 ## 8. UI 结构
 
@@ -158,10 +165,10 @@ Provider Adapter：`MetadataProvider` 接口 + MusicBrainz / Cover Art Archive �
 | Phase | 内容 | 验收 |
 | --- | --- | --- |
 | 1 ✅ | 工程、FFI、主题、导航、文件选择、读取/事务验证 | Windows 构建 + 真实集成测试 |
-| 2 ✅ | MP3/FLAC/M4A 标签写入、封面读写、格式矩阵测试（后扩展至 7 种） | 29 Rust（13 写入）+ 8 Windows FFI 测试，真实文件改后重读一致 |
-| 3 ✅ | 导入、扫描、SQLite 索引、聚合、搜索 | 27 Rust + 7 Windows FFI 测试；真实样本建库并检索 |
-| 4 ✅ | 单曲/批量编辑、封面、dry-run 预览、历史回滚 | 29 Rust（13 写入）+ 8 Windows FFI + 16 Widget；真实编辑/回滚 |
-| 5 | MusicBrainz / Cover Art Archive、匹配、缓存 | 断网不影响核心 |
+| 2 ✅ | MP3/FLAC/M4A 标签写入、封面读写、格式矩阵测试（后扩展至 7 种） | 30 Rust（13 写入）+ 8 Windows FFI 测试，真实文件改后重读一致 |
+| 3 ✅ | 导入、扫描、SQLite 索引、聚合、搜索 | 30 Rust + 8 Windows FFI 测试；真实样本建库并检索 |
+| 4 ✅ | 单曲/批量编辑、封面、dry-run 预览、历史回滚 | 30 Rust（13 写入）+ 8 Windows FFI + 25 Widget；真实编辑/回滚 |
+| 5 ✅ | MusicBrainz / Cover Art Archive、匹配、缓存、限速、开关 | 单元/Widget + 真实联网搜索；断网不影响核心 |
 | 6 | 文件名↔标签、批量重命名、规范化 | 预览 + 冲突策略 |
 | 7 | 三端文件访问、权限失效、后台恢复、长任务 | 三端实机验证 |
 | 8 | 自动化/UI/完整性/性能测试、安装包、发布文档 | 三端可构建发布 |
@@ -171,4 +178,5 @@ Provider Adapter：`MetadataProvider` 接口 + MusicBrainz / Cover Art Archive �
 - Android SAF 与 iOS Security-Scoped 路径不能直接交给 Rust，需要平台通道传递文件描述符或临时物化副本；Phase 3 的扫描入口目前只接受真实文件系统路径，SAF URI 会明确提示，必须在 Phase 7 完成授权与读取层。
 - Lofty 对个别格式的标签标准存在只读边界；当前已用真实样本建立 MP3/FLAC/M4A/OGG/OPUS/WAV/AAC 七种写入矩阵，APE 只读。
 - 大文件/大封面跨 FFI 传输需分块或文件句柄方案，当前只传元数据。
+- Cover Art Archive 的图片/JSON 最终位于 `archive.org`；该域名在部分网络不可达，必须保留离线路径与明确错误提示。
 - Windows 构建依赖 cargokit 的绝对 manifest 路径修正（见 `windows/CMakeLists.txt`），升级插件时需回归。

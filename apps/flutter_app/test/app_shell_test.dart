@@ -66,6 +66,28 @@ void main() {
     expect(find.text('MusicBrainz'), findsOneWidget);
   });
 
+  testWidgets('online provider switches persist locally', (tester) async {
+    tester.view.physicalSize = const Size(1400, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(buildApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+
+    final switches = find.byType(Switch);
+    expect(switches, findsNWidgets(2));
+    await tester.ensureVisible(switches.first);
+    await tester.pumpAndSettle();
+    await tester.tap(switches.first);
+    await tester.pumpAndSettle();
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getBool('online.musicbrainz'), isFalse);
+  });
+
   testWidgets('mobile shell uses bottom navigation', (tester) async {
     tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1;

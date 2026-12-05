@@ -110,6 +110,24 @@ class FakeLibraryRepository implements LibraryRepository {
     : _songs = List<rust.SongRow>.of(songs ?? [fakeSong]);
 
   final List<rust.SongRow> _songs;
+  final Map<String, String> _cache = {};
+
+  @override
+  String? cacheGet(String key) => _cache[key];
+
+  @override
+  void cachePut(String key, String payload, {Duration ttl = Duration.zero}) {
+    _cache[key] = payload;
+  }
+
+  @override
+  int cacheClear(String prefix) {
+    final keys = _cache.keys.where((key) => key.startsWith(prefix)).toList();
+    for (final key in keys) {
+      _cache.remove(key);
+    }
+    return keys.length;
+  }
 
   @override
   Future<rust.LibraryScanReport> scanFolder(
