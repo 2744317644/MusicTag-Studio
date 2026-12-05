@@ -79,6 +79,22 @@ powershell -ExecutionPolicy Bypass -File scripts/package_windows.ps1
   successfully; Windows job also passed. This validates the Kotlin and Swift
   platform-channel code compiles, not runtime behavior on a device.
 
+## Release
+
+- Commit `af73f6e` passed CI run `47485618686` (Windows, Android, iOS).
+- Tag `v0.1.3`; release run `47486277510` succeeded and published
+  https://github.com/2744317644/MusicTag-Studio/releases/tag/v0.1.3
+- Assets:
+  - `MusicTagStudio-0.1.3-android.apk` 66,739,836 B
+    sha256 `a7aa4f228cc9900710e7c709a435fcb4fff14c5ad9e196952f8bdb60df689a89`;
+    CI verified pinned certificate SHA-256
+    `96F2045921399AEE667167FA611C13C0ED8050A41FB2D3E74AAD0C7010F47A5C`.
+  - `MusicTagStudio-0.1.3-ios-unsigned.ipa` 10,674,260 B
+    sha256 `f73f1b1a07453c4e4d0bb43803e408e82ba4712dd557a063594fd65414bf3f3d`;
+    CI asserted there is no `Payload/Runner.app/_CodeSignature`.
+  - `MusicTagStudio-0.1.3-windows-x64.zip` 14,481,435 B
+    sha256 `8f1c09d6c6b03901247be89cd398ed32d72d583d00d1de1829ac4154eaf46f3e`.
+
 ## Not verified
 
 - No Android device or emulator was available; SAF copy behavior is covered by
