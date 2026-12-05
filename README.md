@@ -19,7 +19,7 @@ explicitly enable an online metadata provider.
 
 ## Status
 
-**Phases 1–7 are implemented and tested.** Windows is built and launched
+**Phases 1–8 are implemented and tested.** Windows is built and launched
 locally; Android and iOS are built by GitHub Actions on real Linux/macOS
 runners.
 
@@ -156,7 +156,7 @@ cd apps/flutter_app
 flutter pub get
 flutter build windows --release
 cd ../..
-pwsh -File scripts/package_windows.ps1 -Version 0.1.3
+pwsh -File scripts/package_windows.ps1 -Version 0.1.4
 ```
 
 The bundle is written to `dist/MusicTagStudio-<version>-windows-x64.zip`.
@@ -185,10 +185,10 @@ CI packages `Runner.app` into `Payload/` and produces an unsigned IPA.
 ## Test
 
 ```powershell
-cargo test -p music_core                       # 40 tests
+cargo test -p music_core                       # 45 tests
 cd apps/flutter_app
 flutter analyze
-flutter test                                   # 30 widget/unit tests
+flutter test                                   # 33 widget/unit tests
 flutter test integration_test/core_engine_test.dart -d windows  # 10 FFI tests
 ```
 
@@ -219,6 +219,14 @@ runs the transactional storage self-test.
 - The Android/iOS artifacts are CI-built but not device-tested.
 - Batch operations are capped at 500 tracks; `batch_jobs` is not yet used for
   resumable jobs.
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Release and installation guide](docs/release.md)
+- [Phase 8 report](docs/phase-8-report.md)
+- [Phase 7 report](docs/phase-7-report.md)
+- [Phase 6 report](docs/phase-6-report.md)
 
 ## License
 

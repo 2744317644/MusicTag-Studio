@@ -512,7 +512,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Saved and verified 路 ${result.diffs.length} field'
+            'Saved and verified · ${result.diffs.length} field'
             '${result.diffs.length == 1 ? "" : "s"} changed',
           ),
         ),
@@ -788,7 +788,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
                   ),
                 ),
                 Text(
-                  '${probe.formatLabel} 路 ${probe.fileName}',
+                  '${probe.formatLabel} · ${probe.fileName}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -860,7 +860,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
               ),
               const SizedBox(height: 4),
               Text(
-                '${probe.formatLabel} 路 ${formatDuration(probe.durationMs)} 路 '
+                '${probe.formatLabel} · ${formatDuration(probe.durationMs)} · '
                 '${formatBytes(probe.fileSize)}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -983,7 +983,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
     final bytes = _pendingCoverBytes ?? (_removeCover ? null : _coverBytes);
     return _EditorCard(
       title: 'Cover art',
-      subtitle: 'Front cover 路 JPG or PNG',
+      subtitle: 'Front cover · JPG or PNG',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1007,7 +1007,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
           if (_artworks.isNotEmpty)
             Text(
               '${_artworks.length} embedded picture'
-              '${_artworks.length == 1 ? "" : "s"} 路 first is shown',
+              '${_artworks.length == 1 ? "" : "s"} · first is shown',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -1148,7 +1148,7 @@ class _HistoryTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            diffs.isEmpty ? 'Metadata edit' : diffs.join(' 路 '),
+            diffs.isEmpty ? 'Metadata edit' : diffs.join(' · '),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),

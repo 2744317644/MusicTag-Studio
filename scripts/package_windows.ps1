@@ -1,7 +1,7 @@
 # Builds the Windows release bundle that can be copied to another PC.
 # Usage: powershell -ExecutionPolicy Bypass -File scripts/package_windows.ps1
 param(
-    [string]$Version = "0.1.3"
+    [string]$Version = "0.1.4"
 )
 
 $ErrorActionPreference = "Stop"
@@ -35,6 +35,7 @@ if (-not (Test-Path (Join-Path $release "music_tag_studio.exe"))) {
 if (Test-Path $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 Copy-Item -Path (Join-Path $release "*") -Destination $stage -Recurse -Force
+Copy-Item -Path (Join-Path $root "LICENSE") -Destination $stage -Force
 
 # Bundle the MSVC runtime so a clean Windows machine can start the app even
 # without the Visual C++ redistributable installed.
@@ -60,10 +61,16 @@ MusicTag Studio $Version (Windows x64)
 Do not move the exe out of this folder: it needs data\, flutter_windows.dll,
 music_core.dll and the bundled runtime DLLs.
 
-This is an early Phase 2 build. The Rust engine can read real audio tags and
-write MP3/FLAC/M4A tags and artwork; the library index and tag editor UI arrive
-in Phase 3/4. Settings > Test picker reads real tags, and the storage self-test
-exercises the transactional write path.
+Phase 1-7 features:
+- Real tag and artwork reading for MP3, FLAC, M4A, OGG, OPUS, WAV, APE, AAC.
+- Verified tag/artwork writes for MP3, FLAC, M4A, OGG, OPUS, WAV and AAC.
+- SQLite library, incremental folder scan, search, albums/artists/genres.
+- Single-track editor, batch editor, batch rename, normalization, front covers.
+- Edit and rename history with verified undo.
+- Optional MusicBrainz and Cover Art Archive matching, cached locally.
+
+Settings > Run storage self-test exercises the transactional write path.
+Android and iOS builds are published separately on GitHub Releases.
 "@ | Set-Content -Path (Join-Path $stage "README.txt") -Encoding UTF8
 
 if (Test-Path $zip) { Remove-Item -LiteralPath $zip -Force }

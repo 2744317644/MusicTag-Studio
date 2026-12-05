@@ -1,6 +1,6 @@
 # MusicTag Studio — Architecture
 
-Last updated: Phase 7 (2026-12-05).
+Last updated: Phase 8 (2026-12-05).
 
 Principles: offline first, local first, one shared engine on every platform,
 data safety over write speed.
@@ -137,4 +137,6 @@ after a round trip. ID3v1-only MP3 files receive a new ID3v2 tag.
 - Phase 6 — template rename, normalization, batch covers. Done.
 - Phase 7 — Windows/Android/iOS adaptation, SAF/security-scoped managed
   imports, platform channels. Done (device testing pending).
-- Phase 8 — full UI/integrity/performance suite, installers, release docs.
+- Phase 8 — integrity/performance coverage, release verification, portable
+  packaging and release documentation. Done (installer binary deferred;
+  portable zip is the supported Windows distribution).

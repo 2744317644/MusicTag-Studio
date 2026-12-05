@@ -22,7 +22,7 @@ class SongTile extends ConsumerWidget {
       if ((song.artist ?? '').isNotEmpty) song.artist!,
       if (showAlbum && (song.album ?? '').isNotEmpty) song.album!,
       song.formatId.toUpperCase(),
-    ].join(' 路 ');
+    ].join(' · ');
 
     return Material(
       color: selected
