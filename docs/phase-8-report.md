@@ -93,6 +93,17 @@ powershell -ExecutionPolicy Bypass -File scripts/verify_release.ps1
 ## Release
 
 - Version `0.1.4`; tag `v0.1.4`.
-- Release URL: https://github.com/2744317644/MusicTag-Studio/releases/tag/v0.1.4
-- CI run and asset digests are recorded in the release description and
-  `SHA256SUMS.txt`.
+- Commit `53d051c` passed CI run `47491826214` (Windows, Android, iOS).
+- Release run `47492682139` succeeded and published
+  https://github.com/2744317644/MusicTag-Studio/releases/tag/v0.1.4
+- Assets:
+  - `MusicTagStudio-0.1.4-android.apk` 66,739,836 B
+    sha256 `4a0812e2a3ae9262b4b0120dcdf963aa66d04bd192f427c3d55fc907a6b59a34`;
+    CI verified the pinned certificate
+    `96F2045921399AEE667167FA611C13C0ED8050A41FB2D3E74AAD0C7010F47A5C`.
+  - `MusicTagStudio-0.1.4-ios-unsigned.ipa` 10,674,678 B
+    sha256 `b5aa2181c8cc071a8db283ecd7e30744a4bc9224fd9bbaf315041b0dd3bd2e57`;
+    CI asserted there is no `Payload/Runner.app/_CodeSignature`.
+  - `MusicTagStudio-0.1.4-windows-x64.zip` 14,482,464 B
+    sha256 `8e52958bc1b6abc91c456425490b31486d39755bd826675c2b70693cda556a7e`.
+  - `SHA256SUMS.txt` with all three digests.
