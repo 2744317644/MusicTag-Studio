@@ -391,7 +391,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Save these changes?'),
+        title: Text(context.tr('Save these changes?')),
         content: SizedBox(
           width: 560,
           child: SingleChildScrollView(
@@ -399,9 +399,10 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Only the fields below are written. All other tags and '
-                  'unknown frames are preserved.',
+                Text(
+                  context.tr(
+                    'Only the fields below are written. All other tags and unknown frames are preserved.',
+                  ),
                 ),
                 const SizedBox(height: 16),
                 for (final update in updates)
@@ -416,13 +417,17 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
                 if (artwork.isNotEmpty)
                   Text(
                     artwork.first.op == 'remove'
-                        ? 'Cover art: remove'
-                        : 'Cover art: ${artwork.first.op}',
+                        ? context.tr('Cover art: remove')
+                        : context.trArgs('Cover art: {op}', {
+                            'op': artwork.first.op,
+                          }),
                   ),
                 const SizedBox(height: 12),
-                const Text(
-                  'A verified backup is created before the file is replaced.',
-                  style: TextStyle(fontSize: 12),
+                Text(
+                  context.tr(
+                    'A verified backup is created before the file is replaced.',
+                  ),
+                  style: const TextStyle(fontSize: 12),
                 ),
               ],
             ),
@@ -431,11 +436,11 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Save changes'),
+            child: Text(context.tr('Save changes')),
           ),
         ],
       ),
@@ -457,8 +462,9 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
     final updates = _buildUpdates();
     final artwork = _buildArtworkEdits();
     if (updates.isEmpty && artwork.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('No changes to save.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr('No changes to save.'))),
+      );
       return;
     }
     for (final update in updates.where(
@@ -469,7 +475,11 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
       if (value != null && int.tryParse(value) == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${_labelFor(update.field)} must be a number.'),
+            content: Text(
+              context.trArgs('{field} must be a number.', {
+                'field': context.tr(_labelFor(update.field)),
+              }),
+            ),
           ),
         );
         return;
@@ -523,7 +533,9 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Save failed: $error'),
+          content: Text(context.trArgs('Save failed: {error}', {
+            'error': '$error',
+          })),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -540,8 +552,10 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
     if (bytes.length > 12 * 1024 * 1024) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Cover images must be smaller than 12 MB.'),
+        SnackBar(
+          content: Text(
+            context.tr('Cover images must be smaller than 12 MB.'),
+          ),
         ),
       );
       return;
@@ -570,12 +584,16 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Edit history'),
+        title: Text(context.tr('Edit history')),
         content: SizedBox(
           width: 620,
           height: 420,
           child: entries.isEmpty
-              ? const Center(child: Text('No saved edits for this file yet.'))
+              ? Center(
+                  child: Text(
+                    context.tr('No saved edits for this file yet.'),
+                  ),
+                )
               : ListView.separated(
                   itemCount: entries.length,
                   separatorBuilder: (_, _) => const Divider(height: 1),
@@ -597,7 +615,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(context.tr('Close')),
           ),
         ],
       ),
@@ -608,19 +626,20 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Revert this edit?'),
-        content: const Text(
-          'The pre-edit backup will be restored after verifying the file has '
-          'not changed since the edit.',
+        title: Text(context.tr('Revert this edit?')),
+        content: Text(
+          context.tr(
+            'The pre-edit backup will be restored after verifying the file has not changed since the edit.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Revert'),
+            child: Text(context.tr('Revert')),
           ),
         ],
       ),
@@ -633,15 +652,20 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
       ref.read(libraryRevisionProvider.notifier).bump();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Edit reverted from the verified backup.'),
+        SnackBar(
+          content: Text(context.tr('Edit reverted from the verified backup.')),
         ),
       );
       await _load();
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Revert failed: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.trArgs('Revert failed: {error}', {
+            'error': '$error',
+          })),
+        ),
+      );
     }
   }
 
@@ -649,18 +673,20 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
     final leave = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Discard unsaved changes?'),
-        content: const Text(
-          'This editor has changes that have not been written to the file.',
+        title: Text(context.tr('Discard unsaved changes?')),
+        content: Text(
+          context.tr(
+            'This editor has changes that have not been written to the file.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep editing'),
+            child: Text(context.tr('Keep editing')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Discard'),
+            child: Text(context.tr('Discard')),
           ),
         ],
       ),
@@ -688,11 +714,16 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
             children: [
               const Icon(Icons.error_outline, size: 42),
               const SizedBox(height: 12),
-              Text(_error ?? 'File not found', textAlign: TextAlign.center),
+              Text(
+                _error == null
+                    ? context.tr('File not found')
+                    : context.trArgs('Error: {error}', {'error': _error!}),
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => context.pop(),
-                child: const Text('Back to library'),
+                child: Text(context.tr('Back to library')),
               ),
             ],
           ),
@@ -1034,7 +1065,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
                 TextButton.icon(
                   onPressed: _removeArtwork,
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text('Remove'),
+                  label: Text(context.tr('Remove')),
                 ),
             ],
           ),
@@ -1173,7 +1204,10 @@ class _HistoryTile extends StatelessWidget {
       ),
       trailing: onUndo == null
           ? null
-          : TextButton(onPressed: onUndo, child: const Text('Revert')),
+          : TextButton(
+              onPressed: onUndo,
+              child: Text(context.tr('Revert')),
+            ),
     );
   }
 

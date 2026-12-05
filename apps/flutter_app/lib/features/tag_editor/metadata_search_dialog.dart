@@ -409,15 +409,15 @@ class _MetadataSearchDialogState extends ConsumerState<MetadataSearchDialog> {
       );
     }
     if (_loadingCovers) {
-      return const Row(
+      return Row(
         children: [
-          SizedBox(
+          const SizedBox(
             width: 16,
             height: 16,
             child: CircularProgressIndicator(strokeWidth: 2),
           ),
-          SizedBox(width: 10),
-          Text('Looking for covers on Cover Art Archive...'),
+          const SizedBox(width: 10),
+          Text(context.tr('Looking for covers on Cover Art Archive...')),
         ],
       );
     }
@@ -432,7 +432,7 @@ class _MetadataSearchDialogState extends ConsumerState<MetadataSearchDialog> {
     }
     return Row(
       children: [
-        Text('Cover', style: theme.textTheme.labelLarge),
+        Text(context.tr('Cover'), style: theme.textTheme.labelLarge),
         const SizedBox(width: 12),
         Expanded(
           child: SizedBox(
@@ -483,7 +483,7 @@ class _MetadataSearchDialogState extends ConsumerState<MetadataSearchDialog> {
               _coverIndex = null;
               _coverError = null;
             }),
-            child: const Text('No cover'),
+            child: Text(context.tr('No cover')),
           ),
       ],
     );

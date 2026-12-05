@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/library_repository.dart';
+import '../../l10n/app_localizations.dart';
 import '../../src/rust/api.dart' as rust;
 
 const _maxCoverBytes = 12 * 1024 * 1024;
@@ -18,6 +19,7 @@ Future<bool> applyFrontCover(
 ) async {
   if (songs.isEmpty) return false;
   final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context);
   try {
     final file = await FilePicker.pickFile(type: FileType.image);
     if (file == null || !context.mounted) return false;
@@ -26,14 +28,18 @@ Future<bool> applyFrontCover(
     if (!context.mounted) return false;
     if (bytes.length > _maxCoverBytes) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Cover images must be 12 MB or smaller.')),
+        SnackBar(
+          content: Text(
+            context.tr('Cover images must be 12 MB or smaller.'),
+          ),
+        ),
       );
       return false;
     }
     final mime = _mimeFor(file.name, bytes);
     if (mime == null) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Choose a PNG or JPEG image.')),
+        SnackBar(content: Text(context.tr('Choose a PNG or JPEG image.'))),
       );
       return false;
     }
@@ -41,19 +47,24 @@ Future<bool> applyFrontCover(
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Set front cover on ${songs.length} file(s)?'),
+        title: Text(
+          context.trArgs('Set front cover on {count} file(s)?', {
+            'count': songs.length,
+          }),
+        ),
         content: Text(
-          'Existing front covers are replaced; other artwork types are kept. '
-          'Each file is written with its own verified transaction and backup.',
+          context.tr(
+            'Existing front covers are replaced; other artwork types are kept. Each file is written with its own verified transaction and backup.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(context.tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Apply cover'),
+            child: Text(context.tr('Apply cover')),
           ),
         ],
       ),
@@ -91,19 +102,24 @@ Future<bool> applyFrontCover(
       context: context,
       builder: (_) => AlertDialog(
         title: Text(
-          report.failed == 0 ? 'Front cover applied' : 'Cover pass finished',
+          report.failed == 0
+              ? context.tr('Front cover applied')
+              : context.tr('Cover pass finished'),
         ),
         content: SizedBox(
           width: 560,
           child: Text(
-            '${report.succeeded} of ${report.requested} file(s) updated.\n\n'
+            '${context.trArgs('{count} of {total} file(s) updated.', {
+              'count': report.succeeded,
+              'total': report.requested,
+            })}\n\n'
             '${report.items.where((item) => !item.success).map((item) => '${item.path}: ${item.error ?? 'failed'}').join('\n')}',
           ),
         ),
         actions: [
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Done'),
+            child: Text(context.tr('Done')),
           ),
         ],
       ),
@@ -111,7 +127,13 @@ Future<bool> applyFrontCover(
     return report.succeeded > 0;
   } catch (error) {
     messenger.showSnackBar(
-      SnackBar(content: Text('Could not apply the cover: $error')),
+      SnackBar(
+        content: Text(
+          l10n.trArgs('Could not apply the cover: {error}', {
+            'error': '$error',
+          }),
+        ),
+      ),
     );
     return false;
   }

@@ -493,12 +493,12 @@ Future<void> _showTracksPath(
   await showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Folder'),
+      title: Text(context.tr('Folder')),
       content: SelectableText(folder.path),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
+          child: Text(context.tr('Close')),
         ),
       ],
     ),

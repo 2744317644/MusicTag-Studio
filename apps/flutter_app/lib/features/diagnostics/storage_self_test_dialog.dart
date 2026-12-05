@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../src/rust/api.dart' as rust;
+import '../../l10n/app_localizations.dart';
 
 class StorageSelfTestDialog extends StatelessWidget {
   const StorageSelfTestDialog({super.key, required this.report});
@@ -57,7 +58,7 @@ class StorageSelfTestDialog extends StatelessWidget {
       actions: [
         FilledButton.tonal(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
+          child: Text(context.tr('Close')),
         ),
       ],
     );

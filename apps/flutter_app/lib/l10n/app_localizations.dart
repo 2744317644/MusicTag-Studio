@@ -271,6 +271,30 @@ class AppLocalizations {
         '已从该文件夹导入 {count} 个托管副本，原文件未被修改。',
     'Scanning {path}…': '正在扫描 {path}…',
     'Could not scan the folder: {error}': '无法扫描文件夹：{error}',
+    'Cover art: remove': '封面：移除',
+    'Cover art: {op}': '封面：{op}',
+    'The pre-edit backup will be restored after verifying the file has not changed since the edit.':
+        '确认文件在编辑后未被修改，然后恢复编辑前的备份。',
+    'This editor has changes that have not been written to the file.':
+        '编辑器中的更改尚未写入文件。',
+    'Remove': '移除',
+    'File not found': '找不到文件',
+    'Error: {error}': '错误：{error}',
+    'Cover images must be 12 MB or smaller.': '封面图片必须小于 12 MB。',
+    'Choose a PNG or JPEG image.': '请选择 PNG 或 JPEG 图片。',
+    'Set front cover on {count} file(s)?': '为 {count} 个文件设置正面封面？',
+    'Existing front covers are replaced; other artwork types are kept. Each file is written with its own verified transaction and backup.':
+        '现有正面封面会被替换，其他类型封面保留。每个文件都使用独立的事务校验和备份。',
+    'Apply cover': '应用封面',
+    'Front cover applied': '正面封面已应用',
+    'Cover pass finished': '封面处理完成',
+    '{count} of {total} file(s) updated.': '已更新 {count}/{total} 个文件。',
+    'Could not apply the cover: {error}': '无法应用封面：{error}',
+    'Batch operation failed: {error}': '批量操作失败：{error}',
+    'Folder': '文件夹',
+    'Looking for covers on Cover Art Archive...': '正在 Cover Art Archive 查找封面…',
+    'Cover': '封面',
+    'No cover': '无封面',
   };
 }
 
