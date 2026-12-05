@@ -95,7 +95,7 @@ class DioOnlineHttpClient implements OnlineHttpClient {
               connectTimeout: const Duration(seconds: 12),
               receiveTimeout: const Duration(seconds: 25),
               headers: const {
-                'User-Agent': 'MusicTagStudio/0.1.1 ( https://github.com/2744317644/MusicTag-Studio )',
+                'User-Agent': 'MusicTagStudio/0.1.2 ( https://github.com/2744317644/MusicTag-Studio )',
                 'Accept': 'application/json',
               },
             ),

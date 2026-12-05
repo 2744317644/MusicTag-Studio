@@ -119,7 +119,7 @@ pub struct TagFieldValue {
 
 #[derive(Debug, Clone)]
 pub struct ArtworkEdit {
-    /// `add`, `replace`, `remove` or `clear`.
+    /// `add`, `replace`, `remove`, `clear` or `set_front`.
     pub op: String,
     /// Index for `replace` / `remove`; ignored by `add` / `clear`.
     pub index: u32,
@@ -653,8 +653,7 @@ pub fn online_cache_put(
 
 #[flutter_rust_bridge::frb(sync)]
 pub fn online_cache_clear(db_path: String, prefix: String) -> Result<u64, String> {
-    crate::library::cache_clear(Path::new(&db_path), &prefix)
-        .map_err(|error| error.to_api_string())
+    crate::library::cache_clear(Path::new(&db_path), &prefix).map_err(|error| error.to_api_string())
 }
 
 pub async fn batch_edit(request: BatchEditRequest) -> Result<BatchEditReport, String> {
@@ -760,4 +759,201 @@ fn snapshot_to_dto(snapshot: FileSnapshot) -> FileSnapshotInfo {
         modified_unix_ms: snapshot.modified_unix_ms,
         sha256: snapshot.sha256,
     }
+}
+
+#[derive(Debug, Clone)]
+pub struct RenamePlanItem {
+    pub file_id: i32,
+    pub source_path: String,
+    pub target_path: String,
+    pub status: String,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct RenamePlan {
+    pub template: String,
+    pub target_root: String,
+    pub items: Vec<RenamePlanItem>,
+    pub ready: u32,
+    pub unchanged: u32,
+    pub conflicts: u32,
+    pub errors: u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct RenameResultItem {
+    pub file_id: i32,
+    pub source_path: String,
+    pub target_path: String,
+    pub success: bool,
+    pub error: Option<String>,
+    pub history_id: Option<i64>,
+}
+
+#[derive(Debug, Clone)]
+pub struct RenameReport {
+    pub dry_run: bool,
+    pub requested: u32,
+    pub renamed: u32,
+    pub unchanged: u32,
+    pub failed: u32,
+    pub items: Vec<RenameResultItem>,
+}
+
+#[derive(Debug, Clone)]
+pub struct RenameHistoryEntry {
+    pub id: i64,
+    pub file_id: Option<i32>,
+    pub old_path: String,
+    pub new_path: String,
+    pub created_at: u64,
+    pub status: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct NormalizeOptions {
+    pub trim: bool,
+    pub collapse_whitespace: bool,
+    pub strip_zero_width: bool,
+    pub capitalize_words: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct NormalizeRequest {
+    pub paths: Vec<String>,
+    pub options: NormalizeOptions,
+    pub dry_run: bool,
+    pub create_backup: bool,
+    pub backup_dir: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct NormalizeItem {
+    pub path: String,
+    pub success: bool,
+    pub error: Option<String>,
+    pub diffs: Vec<TagDiff>,
+    pub transaction_id: Option<String>,
+    pub sha256: Option<String>,
+    pub backup_path: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct NormalizeReport {
+    pub dry_run: bool,
+    pub requested: u32,
+    pub changed: u32,
+    pub unchanged: u32,
+    pub failed: u32,
+    pub items: Vec<NormalizeItem>,
+}
+
+pub async fn library_plan_renames(
+    db_path: String,
+    file_ids: Vec<i32>,
+    template: String,
+    target_root: Option<String>,
+) -> Result<RenamePlan, String> {
+    crate::library::plan_renames(
+        Path::new(&db_path),
+        &file_ids,
+        &template,
+        target_root.as_deref(),
+    )
+    .map(|plan| RenamePlan {
+        template: plan.template,
+        target_root: plan.target_root,
+        items: plan
+            .items
+            .into_iter()
+            .map(|item| RenamePlanItem {
+                file_id: item.file_id,
+                source_path: item.source_path,
+                target_path: item.target_path,
+                status: item.status,
+                error: item.error,
+            })
+            .collect(),
+        ready: plan.ready,
+        unchanged: plan.unchanged,
+        conflicts: plan.conflicts,
+        errors: plan.errors,
+    })
+    .map_err(|error| error.to_api_string())
+}
+
+pub async fn library_apply_renames(
+    db_path: String,
+    file_ids: Vec<i32>,
+    template: String,
+    target_root: Option<String>,
+) -> Result<RenameReport, String> {
+    crate::library::apply_renames(
+        Path::new(&db_path),
+        &file_ids,
+        &template,
+        target_root.as_deref(),
+    )
+    .map(|report| RenameReport {
+        dry_run: report.dry_run,
+        requested: report.requested,
+        renamed: report.renamed,
+        unchanged: report.unchanged,
+        failed: report.failed,
+        items: report
+            .items
+            .into_iter()
+            .map(|item| RenameResultItem {
+                file_id: item.file_id,
+                source_path: item.source_path,
+                target_path: item.target_path,
+                success: item.success,
+                error: item.error,
+                history_id: item.history_id,
+            })
+            .collect(),
+    })
+    .map_err(|error| error.to_api_string())
+}
+
+#[flutter_rust_bridge::frb(sync)]
+pub fn library_rename_history(
+    db_path: String,
+    limit: u32,
+) -> Result<Vec<RenameHistoryEntry>, String> {
+    crate::library::rename_history(Path::new(&db_path), limit)
+        .map(|rows| {
+            rows.into_iter()
+                .map(|row| RenameHistoryEntry {
+                    id: row.id,
+                    file_id: row.file_id,
+                    old_path: row.old_path,
+                    new_path: row.new_path,
+                    created_at: row.created_at,
+                    status: row.status,
+                })
+                .collect()
+        })
+        .map_err(|error| error.to_api_string())
+}
+
+pub async fn library_undo_rename(
+    db_path: String,
+    history_id: i64,
+) -> Result<RenameHistoryEntry, String> {
+    crate::library::undo_rename(Path::new(&db_path), history_id)
+        .map(|row| RenameHistoryEntry {
+            id: row.id,
+            file_id: row.file_id,
+            old_path: row.old_path,
+            new_path: row.new_path,
+            created_at: row.created_at,
+            status: row.status,
+        })
+        .map_err(|error| error.to_api_string())
+}
+
+pub async fn normalize_tags(request: NormalizeRequest) -> NormalizeReport {
+    crate::metadata::normalize::normalize_batch(&request)
 }

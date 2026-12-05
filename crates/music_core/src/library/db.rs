@@ -8,7 +8,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::error::{CoreError, CoreResult};
 
-pub const SCHEMA_VERSION: i64 = 2;
+pub const SCHEMA_VERSION: i64 = 3;
 
 /// Open (or create) the library database and apply pending migrations.
 pub fn open_database(db_path: &Path) -> CoreResult<Connection> {
@@ -44,8 +44,27 @@ fn migrate(connection: &Connection) -> CoreResult<()> {
         connection.pragma_update(None, "user_version", 2)?;
     }
 
+    if version < 3 {
+        connection.execute_batch(SCHEMA_V3)?;
+        connection.pragma_update(None, "user_version", 3)?;
+    }
+
     Ok(())
 }
+
+const SCHEMA_V3: &str = r#"
+CREATE TABLE IF NOT EXISTS rename_history (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    file_id    INTEGER REFERENCES music_files(id) ON DELETE SET NULL,
+    old_path   TEXT NOT NULL,
+    new_path   TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    status     TEXT NOT NULL DEFAULT 'applied',
+    undone_at  INTEGER
+);
+
+CREATE INDEX IF NOT EXISTS idx_rename_history_created ON rename_history(created_at DESC);
+"#;
 
 const SCHEMA_V2: &str = r#"
 ALTER TABLE edit_history ADD COLUMN after_sha256 TEXT;

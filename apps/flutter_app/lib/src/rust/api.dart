@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `scan_report_to_dto`, `snapshot_to_dto`, `song_to_dto`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Static engine information. Synchronous because it only reads compile-time data.
 CoreInfo coreInfo() => RustLib.instance.api.crateApiCoreInfo();
@@ -193,6 +193,49 @@ HistoryUndoOutcome libraryUndoEdit({
   historyId: historyId,
 );
 
+Future<RenamePlan> libraryPlanRenames({
+  required String dbPath,
+  required List<int> fileIds,
+  required String template,
+  String? targetRoot,
+}) => RustLib.instance.api.crateApiLibraryPlanRenames(
+  dbPath: dbPath,
+  fileIds: fileIds,
+  template: template,
+  targetRoot: targetRoot,
+);
+
+Future<RenameReport> libraryApplyRenames({
+  required String dbPath,
+  required List<int> fileIds,
+  required String template,
+  String? targetRoot,
+}) => RustLib.instance.api.crateApiLibraryApplyRenames(
+  dbPath: dbPath,
+  fileIds: fileIds,
+  template: template,
+  targetRoot: targetRoot,
+);
+
+List<RenameHistoryEntry> libraryRenameHistory({
+  required String dbPath,
+  required int limit,
+}) => RustLib.instance.api.crateApiLibraryRenameHistory(
+  dbPath: dbPath,
+  limit: limit,
+);
+
+Future<RenameHistoryEntry> libraryUndoRename({
+  required String dbPath,
+  required PlatformInt64 historyId,
+}) => RustLib.instance.api.crateApiLibraryUndoRename(
+  dbPath: dbPath,
+  historyId: historyId,
+);
+
+Future<NormalizeReport> normalizeTags({required NormalizeRequest request}) =>
+    RustLib.instance.api.crateApiNormalizeTags(request: request);
+
 class AlbumRow {
   final int id;
   final String title;
@@ -261,7 +304,7 @@ class ArtistRow {
 }
 
 class ArtworkEdit {
-  /// `add`, `replace`, `remove` or `clear`.
+  /// `add`, `replace`, `remove`, `clear` or `set_front`.
   final String op;
 
   /// Index for `replace` / `remove`; ignored by `add` / `clear`.
@@ -933,6 +976,349 @@ class LibraryStats {
           totalBytes == other.totalBytes &&
           favoriteCount == other.favoriteCount &&
           lastScanAt == other.lastScanAt;
+}
+
+class NormalizeItem {
+  final String path;
+  final bool success;
+  final String? error;
+  final List<TagDiff> diffs;
+  final String? transactionId;
+  final String? sha256;
+  final String? backupPath;
+
+  const NormalizeItem({
+    required this.path,
+    required this.success,
+    this.error,
+    required this.diffs,
+    this.transactionId,
+    this.sha256,
+    this.backupPath,
+  });
+
+  @override
+  int get hashCode =>
+      path.hashCode ^
+      success.hashCode ^
+      error.hashCode ^
+      diffs.hashCode ^
+      transactionId.hashCode ^
+      sha256.hashCode ^
+      backupPath.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NormalizeItem &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          success == other.success &&
+          error == other.error &&
+          diffs == other.diffs &&
+          transactionId == other.transactionId &&
+          sha256 == other.sha256 &&
+          backupPath == other.backupPath;
+}
+
+class NormalizeOptions {
+  final bool trim;
+  final bool collapseWhitespace;
+  final bool stripZeroWidth;
+  final bool capitalizeWords;
+
+  const NormalizeOptions({
+    required this.trim,
+    required this.collapseWhitespace,
+    required this.stripZeroWidth,
+    required this.capitalizeWords,
+  });
+
+  @override
+  int get hashCode =>
+      trim.hashCode ^
+      collapseWhitespace.hashCode ^
+      stripZeroWidth.hashCode ^
+      capitalizeWords.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NormalizeOptions &&
+          runtimeType == other.runtimeType &&
+          trim == other.trim &&
+          collapseWhitespace == other.collapseWhitespace &&
+          stripZeroWidth == other.stripZeroWidth &&
+          capitalizeWords == other.capitalizeWords;
+}
+
+class NormalizeReport {
+  final bool dryRun;
+  final int requested;
+  final int changed;
+  final int unchanged;
+  final int failed;
+  final List<NormalizeItem> items;
+
+  const NormalizeReport({
+    required this.dryRun,
+    required this.requested,
+    required this.changed,
+    required this.unchanged,
+    required this.failed,
+    required this.items,
+  });
+
+  @override
+  int get hashCode =>
+      dryRun.hashCode ^
+      requested.hashCode ^
+      changed.hashCode ^
+      unchanged.hashCode ^
+      failed.hashCode ^
+      items.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NormalizeReport &&
+          runtimeType == other.runtimeType &&
+          dryRun == other.dryRun &&
+          requested == other.requested &&
+          changed == other.changed &&
+          unchanged == other.unchanged &&
+          failed == other.failed &&
+          items == other.items;
+}
+
+class NormalizeRequest {
+  final List<String> paths;
+  final NormalizeOptions options;
+  final bool dryRun;
+  final bool createBackup;
+  final String? backupDir;
+
+  const NormalizeRequest({
+    required this.paths,
+    required this.options,
+    required this.dryRun,
+    required this.createBackup,
+    this.backupDir,
+  });
+
+  @override
+  int get hashCode =>
+      paths.hashCode ^
+      options.hashCode ^
+      dryRun.hashCode ^
+      createBackup.hashCode ^
+      backupDir.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NormalizeRequest &&
+          runtimeType == other.runtimeType &&
+          paths == other.paths &&
+          options == other.options &&
+          dryRun == other.dryRun &&
+          createBackup == other.createBackup &&
+          backupDir == other.backupDir;
+}
+
+class RenameHistoryEntry {
+  final PlatformInt64 id;
+  final int? fileId;
+  final String oldPath;
+  final String newPath;
+  final BigInt createdAt;
+  final String status;
+
+  const RenameHistoryEntry({
+    required this.id,
+    this.fileId,
+    required this.oldPath,
+    required this.newPath,
+    required this.createdAt,
+    required this.status,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      fileId.hashCode ^
+      oldPath.hashCode ^
+      newPath.hashCode ^
+      createdAt.hashCode ^
+      status.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RenameHistoryEntry &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          fileId == other.fileId &&
+          oldPath == other.oldPath &&
+          newPath == other.newPath &&
+          createdAt == other.createdAt &&
+          status == other.status;
+}
+
+class RenamePlan {
+  final String template;
+  final String targetRoot;
+  final List<RenamePlanItem> items;
+  final int ready;
+  final int unchanged;
+  final int conflicts;
+  final int errors;
+
+  const RenamePlan({
+    required this.template,
+    required this.targetRoot,
+    required this.items,
+    required this.ready,
+    required this.unchanged,
+    required this.conflicts,
+    required this.errors,
+  });
+
+  @override
+  int get hashCode =>
+      template.hashCode ^
+      targetRoot.hashCode ^
+      items.hashCode ^
+      ready.hashCode ^
+      unchanged.hashCode ^
+      conflicts.hashCode ^
+      errors.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RenamePlan &&
+          runtimeType == other.runtimeType &&
+          template == other.template &&
+          targetRoot == other.targetRoot &&
+          items == other.items &&
+          ready == other.ready &&
+          unchanged == other.unchanged &&
+          conflicts == other.conflicts &&
+          errors == other.errors;
+}
+
+class RenamePlanItem {
+  final int fileId;
+  final String sourcePath;
+  final String targetPath;
+  final String status;
+  final String? error;
+
+  const RenamePlanItem({
+    required this.fileId,
+    required this.sourcePath,
+    required this.targetPath,
+    required this.status,
+    this.error,
+  });
+
+  @override
+  int get hashCode =>
+      fileId.hashCode ^
+      sourcePath.hashCode ^
+      targetPath.hashCode ^
+      status.hashCode ^
+      error.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RenamePlanItem &&
+          runtimeType == other.runtimeType &&
+          fileId == other.fileId &&
+          sourcePath == other.sourcePath &&
+          targetPath == other.targetPath &&
+          status == other.status &&
+          error == other.error;
+}
+
+class RenameReport {
+  final bool dryRun;
+  final int requested;
+  final int renamed;
+  final int unchanged;
+  final int failed;
+  final List<RenameResultItem> items;
+
+  const RenameReport({
+    required this.dryRun,
+    required this.requested,
+    required this.renamed,
+    required this.unchanged,
+    required this.failed,
+    required this.items,
+  });
+
+  @override
+  int get hashCode =>
+      dryRun.hashCode ^
+      requested.hashCode ^
+      renamed.hashCode ^
+      unchanged.hashCode ^
+      failed.hashCode ^
+      items.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RenameReport &&
+          runtimeType == other.runtimeType &&
+          dryRun == other.dryRun &&
+          requested == other.requested &&
+          renamed == other.renamed &&
+          unchanged == other.unchanged &&
+          failed == other.failed &&
+          items == other.items;
+}
+
+class RenameResultItem {
+  final int fileId;
+  final String sourcePath;
+  final String targetPath;
+  final bool success;
+  final String? error;
+  final PlatformInt64? historyId;
+
+  const RenameResultItem({
+    required this.fileId,
+    required this.sourcePath,
+    required this.targetPath,
+    required this.success,
+    this.error,
+    this.historyId,
+  });
+
+  @override
+  int get hashCode =>
+      fileId.hashCode ^
+      sourcePath.hashCode ^
+      targetPath.hashCode ^
+      success.hashCode ^
+      error.hashCode ^
+      historyId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RenameResultItem &&
+          runtimeType == other.runtimeType &&
+          fileId == other.fileId &&
+          sourcePath == other.sourcePath &&
+          targetPath == other.targetPath &&
+          success == other.success &&
+          error == other.error &&
+          historyId == other.historyId;
 }
 
 class SelfTestStep {

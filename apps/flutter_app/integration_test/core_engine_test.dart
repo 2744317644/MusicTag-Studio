@@ -377,6 +377,168 @@ void main() {
     expect(state.items.single.id, song.id);
   });
 
+  test('renames from tags, updates SQLite, and undoes the rename', () async {
+    final directory = await Directory.systemTemp.createTemp('musictag_rename');
+    final root = Directory('${directory.path}${Platform.pathSeparator}music');
+    await root.create(recursive: true);
+    final file = File('${root.path}${Platform.pathSeparator}01.mp3');
+    await File('${sampleDirectory().path}${Platform.pathSeparator}silence.mp3')
+        .copy(file.path);
+    final dbPath = '${directory.path}${Platform.pathSeparator}library.sqlite3';
+    final artworkDir = '${directory.path}${Platform.pathSeparator}artwork';
+    addTearDown(() async {
+      if (await directory.exists()) {
+        await directory.delete(recursive: true);
+      }
+    });
+
+    await rust.saveTagEdit(
+      request: rust.TagEditRequest(
+        path: file.path,
+        updates: [
+          rust.TagFieldValue(field: 'title', values: const ['Moonlit Garden']),
+          rust.TagFieldValue(field: 'artist', values: const ['Test Artist']),
+          rust.TagFieldValue(field: 'album', values: const ['Test Album']),
+          rust.TagFieldValue(field: 'track_number', values: const ['4']),
+        ],
+        artwork: const [],
+        createBackup: false,
+      ),
+    );
+    await rust.libraryScan(
+      dbPath: dbPath,
+      rootPath: root.path,
+      artworkDir: artworkDir,
+      force: true,
+    );
+    final song = rust
+        .librarySongs(
+          dbPath: dbPath,
+          sort: 'title',
+          favoriteOnly: false,
+          limit: 10,
+          offset: 0,
+        )
+        .items
+        .single;
+
+    final plan = await rust.libraryPlanRenames(
+      dbPath: dbPath,
+      fileIds: [song.id],
+      template: '%artist%/%album%/%track2% - %title%',
+    );
+    expect(plan.ready, 1);
+    expect(plan.conflicts, 0);
+    final expected =
+        '${root.path}${Platform.pathSeparator}Test Artist'
+        '${Platform.pathSeparator}Test Album'
+        '${Platform.pathSeparator}04 - Moonlit Garden.mp3';
+    expect(plan.items.single.targetPath, expected);
+
+    final report = await rust.libraryApplyRenames(
+      dbPath: dbPath,
+      fileIds: [song.id],
+      template: '%artist%/%album%/%track2% - %title%',
+    );
+    expect(report.renamed, 1);
+    expect(report.failed, 0);
+    expect(File(expected).existsSync(), isTrue);
+    expect(file.existsSync(), isFalse);
+    final historyId = report.items.single.historyId;
+    expect(historyId, isNotNull);
+
+    final renamed = rust
+        .librarySongs(
+          dbPath: dbPath,
+          sort: 'title',
+          favoriteOnly: false,
+          limit: 10,
+          offset: 0,
+        )
+        .items
+        .single;
+    expect(renamed.path, expected);
+    expect(rust.libraryRenameHistory(dbPath: dbPath, limit: 10), hasLength(1));
+
+    final undone = await rust.libraryUndoRename(
+      dbPath: dbPath,
+      historyId: historyId!,
+    );
+    expect(undone.status, 'undone');
+    expect(file.existsSync(), isTrue);
+    expect(File(expected).existsSync(), isFalse);
+    final restored = rust
+        .librarySongs(
+          dbPath: dbPath,
+          sort: 'title',
+          favoriteOnly: false,
+          limit: 10,
+          offset: 0,
+        )
+        .items
+        .single;
+    expect(restored.path, file.path);
+  });
+
+  test('normalizes whitespace through FFI with a verified backup', () async {
+    final directory = await Directory.systemTemp.createTemp('musictag_norm');
+    final file = File('${directory.path}${Platform.pathSeparator}normalize.mp3');
+    await File('${sampleDirectory().path}${Platform.pathSeparator}silence.mp3')
+        .copy(file.path);
+    final backupDir = '${directory.path}${Platform.pathSeparator}backups';
+    await Directory(backupDir).create(recursive: true);
+    addTearDown(() async {
+      if (await directory.exists()) {
+        await directory.delete(recursive: true);
+      }
+    });
+
+    await rust.saveTagEdit(
+      request: rust.TagEditRequest(
+        path: file.path,
+        updates: [
+          rust.TagFieldValue(
+            field: 'title',
+            values: const ['  Moonlit\u200B   Garden  '],
+          ),
+        ],
+        artwork: const [],
+        createBackup: false,
+      ),
+    );
+
+    final options = rust.NormalizeOptions(
+      trim: true,
+      collapseWhitespace: true,
+      stripZeroWidth: true,
+      capitalizeWords: false,
+    );
+    final preview = await rust.normalizeTags(
+      request: rust.NormalizeRequest(
+        paths: [file.path],
+        options: options,
+        dryRun: true,
+        createBackup: false,
+      ),
+    );
+    expect(preview.changed, 1);
+    expect(preview.items.single.diffs.single.field, 'title');
+
+    final applied = await rust.normalizeTags(
+      request: rust.NormalizeRequest(
+        paths: [file.path],
+        options: options,
+        dryRun: false,
+        createBackup: true,
+        backupDir: backupDir,
+      ),
+    );
+    expect(applied.changed, 1);
+    expect(applied.failed, 0);
+    final probe = await rust.probeAudioFile(path: file.path);
+    expect(probe.title, 'Moonlit Garden');
+  });
+
   test('runs the real transactional storage self-test', () {
     final report = rust.runStorageSelfTest();
     expect(report.steps, isNotEmpty);

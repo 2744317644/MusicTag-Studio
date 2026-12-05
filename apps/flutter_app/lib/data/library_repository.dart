@@ -67,6 +67,24 @@ abstract interface class LibraryRepository {
 
   rust.HistoryUndoOutcome undoEdit(int historyId);
 
+  Future<rust.RenamePlan> planRenames({
+    required List<int> fileIds,
+    required String template,
+    String? targetRoot,
+  });
+
+  Future<rust.RenameReport> applyRenames({
+    required List<int> fileIds,
+    required String template,
+    String? targetRoot,
+  });
+
+  List<rust.RenameHistoryEntry> renameHistory({int limit = 50});
+
+  Future<rust.RenameHistoryEntry> undoRename(int historyId);
+
+  Future<rust.NormalizeReport> normalize(rust.NormalizeRequest request);
+
   String? cacheGet(String key);
 
   void cachePut(String key, String payload, {Duration ttl = Duration.zero});
@@ -191,6 +209,47 @@ class RustLibraryRepository implements LibraryRepository {
   @override
   rust.HistoryUndoOutcome undoEdit(int historyId) =>
       rust.libraryUndoEdit(dbPath: location.dbPath, historyId: historyId);
+
+  @override
+  Future<rust.RenamePlan> planRenames({
+    required List<int> fileIds,
+    required String template,
+    String? targetRoot,
+  }) {
+    return rust.libraryPlanRenames(
+      dbPath: location.dbPath,
+      fileIds: fileIds,
+      template: template,
+      targetRoot: targetRoot,
+    );
+  }
+
+  @override
+  Future<rust.RenameReport> applyRenames({
+    required List<int> fileIds,
+    required String template,
+    String? targetRoot,
+  }) {
+    return rust.libraryApplyRenames(
+      dbPath: location.dbPath,
+      fileIds: fileIds,
+      template: template,
+      targetRoot: targetRoot,
+    );
+  }
+
+  @override
+  List<rust.RenameHistoryEntry> renameHistory({int limit = 50}) {
+    return rust.libraryRenameHistory(dbPath: location.dbPath, limit: limit);
+  }
+
+  @override
+  Future<rust.RenameHistoryEntry> undoRename(int historyId) =>
+      rust.libraryUndoRename(dbPath: location.dbPath, historyId: historyId);
+
+  @override
+  Future<rust.NormalizeReport> normalize(rust.NormalizeRequest request) =>
+      rust.normalizeTags(request: request);
 
   @override
   String? cacheGet(String key) =>

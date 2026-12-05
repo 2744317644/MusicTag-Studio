@@ -211,13 +211,16 @@ fn validate_request(request: &TagEditRequest) -> CoreResult<()> {
 
     for artwork in &request.artwork {
         let op = artwork.op.trim().to_ascii_lowercase();
-        if !matches!(op.as_str(), "add" | "remove" | "replace" | "clear") {
+        if !matches!(
+            op.as_str(),
+            "add" | "remove" | "replace" | "clear" | "set_front"
+        ) {
             return Err(CoreError::InvalidArgument(format!(
                 "unsupported artwork operation '{}'",
                 artwork.op
             )));
         }
-        if op == "add" || op == "replace" {
+        if op == "add" || op == "replace" || op == "set_front" {
             if artwork.data.is_empty() {
                 return Err(CoreError::InvalidArgument(
                     "artwork data is empty".to_string(),
@@ -503,6 +506,16 @@ fn apply_artwork(tag: &mut Tag, edits: &[ArtworkEdit]) -> CoreResult<()> {
             "add" => {
                 tag.push_picture(build_picture(edit)?);
             }
+            "set_front" => {
+                for index in (0..tag.pictures().len()).rev() {
+                    if tag.pictures()[index].pic_type() == PictureType::CoverFront {
+                        tag.remove_picture(index);
+                    }
+                }
+                let mut front = edit.clone();
+                front.picture_type = "CoverFront".to_string();
+                tag.push_picture(build_picture(&front)?);
+            }
             "replace" => {
                 let index = edit.index as usize;
                 if index >= tag.pictures().len() {
@@ -674,6 +687,12 @@ fn expected_pictures(original: &[Picture], request: &TagEditRequest) -> CoreResu
                 expected.remove(index);
             }
             "add" => expected.push(build_picture(edit)?),
+            "set_front" => {
+                expected.retain(|picture| picture.pic_type() != PictureType::CoverFront);
+                let mut front = edit.clone();
+                front.picture_type = "CoverFront".to_string();
+                expected.push(build_picture(&front)?);
+            }
             "replace" => {
                 let index = edit.index as usize;
                 if index >= expected.len() {

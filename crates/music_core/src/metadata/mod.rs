@@ -4,6 +4,7 @@
 //! formats covered by the Phase 2 test matrix.
 
 pub mod batch;
+pub mod normalize;
 pub mod write;
 
 use std::fs;

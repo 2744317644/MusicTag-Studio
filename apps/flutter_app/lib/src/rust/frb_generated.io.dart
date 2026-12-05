@@ -58,6 +58,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_box_autoadd_bool(dynamic raw);
 
   @protected
+  int dco_decode_box_autoadd_i_32(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  NormalizeRequest dco_decode_box_autoadd_normalize_request(dynamic raw);
+
+  @protected
   SongRow dco_decode_box_autoadd_song_row(dynamic raw);
 
   @protected
@@ -136,7 +145,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<GenreRow> dco_decode_list_genre_row(dynamic raw);
 
   @protected
+  List<NormalizeItem> dco_decode_list_normalize_item(dynamic raw);
+
+  @protected
+  List<int> dco_decode_list_prim_i_32_loose(dynamic raw);
+
+  @protected
+  Int32List dco_decode_list_prim_i_32_strict(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<RenameHistoryEntry> dco_decode_list_rename_history_entry(dynamic raw);
+
+  @protected
+  List<RenamePlanItem> dco_decode_list_rename_plan_item(dynamic raw);
+
+  @protected
+  List<RenameResultItem> dco_decode_list_rename_result_item(dynamic raw);
 
   @protected
   List<SelfTestStep> dco_decode_list_self_test_step(dynamic raw);
@@ -154,10 +181,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TagPair> dco_decode_list_tag_pair(dynamic raw);
 
   @protected
+  NormalizeItem dco_decode_normalize_item(dynamic raw);
+
+  @protected
+  NormalizeOptions dco_decode_normalize_options(dynamic raw);
+
+  @protected
+  NormalizeReport dco_decode_normalize_report(dynamic raw);
+
+  @protected
+  NormalizeRequest dco_decode_normalize_request(dynamic raw);
+
+  @protected
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
+
+  @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
 
   @protected
   SongRow? dco_decode_opt_box_autoadd_song_row(dynamic raw);
@@ -170,6 +215,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? dco_decode_opt_box_autoadd_u_8(dynamic raw);
+
+  @protected
+  RenameHistoryEntry dco_decode_rename_history_entry(dynamic raw);
+
+  @protected
+  RenamePlan dco_decode_rename_plan(dynamic raw);
+
+  @protected
+  RenamePlanItem dco_decode_rename_plan_item(dynamic raw);
+
+  @protected
+  RenameReport dco_decode_rename_report(dynamic raw);
+
+  @protected
+  RenameResultItem dco_decode_rename_result_item(dynamic raw);
 
   @protected
   SelfTestStep dco_decode_self_test_step(dynamic raw);
@@ -247,6 +307,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  NormalizeRequest sse_decode_box_autoadd_normalize_request(
+    SseDeserializer deserializer,
+  );
 
   @protected
   SongRow sse_decode_box_autoadd_song_row(SseDeserializer deserializer);
@@ -337,7 +408,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<GenreRow> sse_decode_list_genre_row(SseDeserializer deserializer);
 
   @protected
+  List<NormalizeItem> sse_decode_list_normalize_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<int> sse_decode_list_prim_i_32_loose(SseDeserializer deserializer);
+
+  @protected
+  Int32List sse_decode_list_prim_i_32_strict(SseDeserializer deserializer);
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<RenameHistoryEntry> sse_decode_list_rename_history_entry(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<RenamePlanItem> sse_decode_list_rename_plan_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<RenameResultItem> sse_decode_list_rename_result_item(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<SelfTestStep> sse_decode_list_self_test_step(
@@ -359,10 +456,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TagPair> sse_decode_list_tag_pair(SseDeserializer deserializer);
 
   @protected
+  NormalizeItem sse_decode_normalize_item(SseDeserializer deserializer);
+
+  @protected
+  NormalizeOptions sse_decode_normalize_options(SseDeserializer deserializer);
+
+  @protected
+  NormalizeReport sse_decode_normalize_report(SseDeserializer deserializer);
+
+  @protected
+  NormalizeRequest sse_decode_normalize_request(SseDeserializer deserializer);
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
   SongRow? sse_decode_opt_box_autoadd_song_row(SseDeserializer deserializer);
@@ -375,6 +490,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? sse_decode_opt_box_autoadd_u_8(SseDeserializer deserializer);
+
+  @protected
+  RenameHistoryEntry sse_decode_rename_history_entry(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RenamePlan sse_decode_rename_plan(SseDeserializer deserializer);
+
+  @protected
+  RenamePlanItem sse_decode_rename_plan_item(SseDeserializer deserializer);
+
+  @protected
+  RenameReport sse_decode_rename_report(SseDeserializer deserializer);
+
+  @protected
+  RenameResultItem sse_decode_rename_result_item(SseDeserializer deserializer);
 
   @protected
   SelfTestStep sse_decode_self_test_step(SseDeserializer deserializer);
@@ -459,6 +591,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_i_64(
+    PlatformInt64 self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_normalize_request(
+    NormalizeRequest self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_song_row(SongRow self, SseSerializer serializer);
@@ -575,8 +722,44 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_genre_row(List<GenreRow> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_normalize_item(
+    List<NormalizeItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_i_32_loose(
+    List<int> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_i_32_strict(
+    Int32List self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_rename_history_entry(
+    List<RenameHistoryEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_rename_plan_item(
+    List<RenamePlanItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_rename_result_item(
+    List<RenameResultItem> self,
     SseSerializer serializer,
   );
 
@@ -602,10 +785,40 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_tag_pair(List<TagPair> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_normalize_item(NormalizeItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_normalize_options(
+    NormalizeOptions self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_normalize_report(
+    NormalizeReport self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_normalize_request(
+    NormalizeRequest self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_64(
+    PlatformInt64? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_song_row(
@@ -621,6 +834,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_u_8(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rename_history_entry(
+    RenameHistoryEntry self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_rename_plan(RenamePlan self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rename_plan_item(
+    RenamePlanItem self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_rename_report(RenameReport self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rename_result_item(
+    RenameResultItem self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_self_test_step(SelfTestStep self, SseSerializer serializer);

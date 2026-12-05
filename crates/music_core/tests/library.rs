@@ -189,7 +189,9 @@ fn online_cache_roundtrip_and_clear() {
         Some("old".to_string())
     );
     assert_eq!(library::cache_clear(&fixture.db, "mb:search").unwrap(), 1);
-    assert!(library::cache_get(&fixture.db, "mb:search:test").unwrap().is_none());
+    assert!(library::cache_get(&fixture.db, "mb:search:test")
+        .unwrap()
+        .is_none());
     assert_eq!(
         library::cache_get(&fixture.db, "mb:expired").unwrap(),
         Some("old".to_string())

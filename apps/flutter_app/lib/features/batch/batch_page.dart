@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/library_repository.dart';
 import '../../src/rust/api.dart' as rust;
+import '../library/cover_actions.dart';
+import '../library/normalize_dialog.dart';
+import '../library/rename_dialog.dart';
 import '../library/song_list.dart';
 import '../shared/page_header.dart';
 
@@ -342,6 +345,29 @@ class _BatchPageState extends ConsumerState<BatchPage> {
                   ),
                 ),
                 const SizedBox(height: 16),
+                _BatchToolsBar(
+                  enabled: _selected.isNotEmpty,
+                  onRename: () => showRenameDialog(
+                    context,
+                    songs: available
+                        .where((song) => _selected.contains(song.id))
+                        .toList(),
+                  ),
+                  onNormalize: () => showNormalizeDialog(
+                    context,
+                    songs: available
+                        .where((song) => _selected.contains(song.id))
+                        .toList(),
+                  ),
+                  onCover: () => applyFrontCover(
+                    context,
+                    ref,
+                    available
+                        .where((song) => _selected.contains(song.id))
+                        .toList(),
+                  ),
+                ),
+                const SizedBox(height: 16),
                 _StepCard(
                   step: '02',
                   title: 'Choose fields',
@@ -426,6 +452,78 @@ class _BatchPageState extends ConsumerState<BatchPage> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _BatchToolsBar extends StatelessWidget {
+  const _BatchToolsBar({
+    required this.enabled,
+    required this.onRename,
+    required this.onNormalize,
+    required this.onCover,
+  });
+
+  final bool enabled;
+  final VoidCallback onRename;
+  final VoidCallback onNormalize;
+  final VoidCallback onCover;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Icon(
+              Icons.build_circle_outlined,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'File name & cleanup tools',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Preview before anything moves or changes. Front-cover '
+                    'updates keep other artwork types.',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.end,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: enabled ? onRename : null,
+                  icon: const Icon(Icons.drive_file_rename_outline, size: 18),
+                  label: const Text('Rename'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: enabled ? onNormalize : null,
+                  icon: const Icon(Icons.auto_fix_high, size: 18),
+                  label: const Text('Normalize'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: enabled ? onCover : null,
+                  icon: const Icon(Icons.image_outlined, size: 18),
+                  label: const Text('Front cover'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

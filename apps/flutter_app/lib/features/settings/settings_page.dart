@@ -373,8 +373,8 @@ class _FileAccessSection extends ConsumerWidget {
       icon: Icons.folder_open_rounded,
       title: 'File access',
       description:
-          'Phase 1 uses each platform picker; persistent library roots arrive '
-          'with the index.',
+          'Desktop uses real filesystem paths. Persistent SAF and security-'
+          'scoped roots are wired into the engine in Phase 7.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -553,7 +553,8 @@ class _AboutSection extends ConsumerWidget {
     return _SettingsCard(
       icon: Icons.graphic_eq_rounded,
       title: 'About MusicTag Studio',
-      description: 'Local-first music metadata · Phase 5 online matching.',
+      description:
+          'Local-first metadata, SQLite library and safe batch tooling.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -570,7 +571,7 @@ class _AboutSection extends ConsumerWidget {
           Row(
             children: [
               Text(
-                'App 0.1.1',
+                'App 0.1.2',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

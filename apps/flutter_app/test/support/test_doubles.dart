@@ -309,6 +309,88 @@ class FakeLibraryRepository implements LibraryRepository {
       bytesWritten: BigInt.zero,
     );
   }
+
+  @override
+  Future<rust.RenamePlan> planRenames({
+    required List<int> fileIds,
+    required String template,
+    String? targetRoot,
+  }) async {
+    final items = [
+      for (final id in fileIds)
+        rust.RenamePlanItem(
+          fileId: id,
+          sourcePath: '/fake/$id.mp3',
+          targetPath: '/fake/$template/$id.mp3',
+          status: 'ready',
+        ),
+    ];
+    return rust.RenamePlan(
+      template: template,
+      targetRoot: targetRoot ?? '/fake',
+      items: items,
+      ready: items.length,
+      unchanged: 0,
+      conflicts: 0,
+      errors: 0,
+    );
+  }
+
+  @override
+  Future<rust.RenameReport> applyRenames({
+    required List<int> fileIds,
+    required String template,
+    String? targetRoot,
+  }) async {
+    return rust.RenameReport(
+      dryRun: false,
+      requested: fileIds.length,
+      renamed: fileIds.length,
+      unchanged: 0,
+      failed: 0,
+      items: [
+        for (final id in fileIds)
+          rust.RenameResultItem(
+            fileId: id,
+            sourcePath: '/fake/$id.mp3',
+            targetPath: '/fake/$template/$id.mp3',
+            success: true,
+            historyId: id,
+          ),
+      ],
+    );
+  }
+
+  @override
+  List<rust.RenameHistoryEntry> renameHistory({int limit = 50}) {
+    return const [];
+  }
+
+  @override
+  Future<rust.RenameHistoryEntry> undoRename(int historyId) async {
+    return rust.RenameHistoryEntry(
+      id: historyId,
+      oldPath: '/fake/old.mp3',
+      newPath: '/fake/new.mp3',
+      createdAt: BigInt.from(1735689600),
+      status: 'undone',
+    );
+  }
+
+  @override
+  Future<rust.NormalizeReport> normalize(rust.NormalizeRequest request) async {
+    return rust.NormalizeReport(
+      dryRun: request.dryRun,
+      requested: request.paths.length,
+      changed: 0,
+      unchanged: request.paths.length,
+      failed: 0,
+      items: [
+        for (final path in request.paths)
+          rust.NormalizeItem(path: path, success: true, diffs: const []),
+      ],
+    );
+  }
 }
 
 rust.AudioProbe buildProbe({
