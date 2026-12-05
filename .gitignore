@@ -38,3 +38,4 @@ Thumbs.db
 *.sqlite-shm
 backups/
 dist/
+.tmp/

@@ -1,5 +1,7 @@
 # MusicTag Studio
 
+[![Build](https://github.com/2744317644/MusicTag-Studio/actions/workflows/build.yml/badge.svg)](https://github.com/2744317644/MusicTag-Studio/actions/workflows/build.yml)
+
 面向音乐收藏者的跨平台专业音乐标签编辑器与本地音乐库管理软件。
 
 - **Flutter + Dart**：Material 3、Riverpod、go_router，Windows / Android / iOS 共享 UI 代码。
@@ -23,9 +25,9 @@
 | SQLite 音乐库、增量扫描、搜索/排序/筛选、多字段聚合 | ✅ Windows 已验证 |
 | 单曲标签编辑器、批量编辑、编辑历史回滚 | ✅ Windows 已验证 |
 | 在线元数据（MusicBrainz / Cover Art Archive） | ⏳ Phase 5 |
-| Android / iOS 构建验证 | ⏳ 缺少 Android SDK / macOS |
+| Android APK / iOS unsigned app | ✅ GitHub Actions 构建（未在真机验证） |
 
-> 说明：Android 与 iOS 工程和 FFI 接入已生成，Windows 端已实际构建与验证；Android/iOS 安装包由 GitHub Actions 构建（见 `.github/workflows/build.yml`）。Windows 的 8 项集成测试为真实 FFI + 真实文件 / 真实 SQLite 调用；Rust 的 29 项测试（含 13 项真实格式写入测试）与 Flutter 的 16 项组件测试全部通过。
+> 说明：Windows 端已在真机实际构建与验证；Android APK 与 iOS 未签名 app 由 GitHub Actions 构建成功（见 [Actions](https://github.com/2744317644/MusicTag-Studio/actions)），但尚未在 Android/iOS 真机上做功能验证，不能标记为“已完成真机验证”。Windows 的 8 项集成测试为真实 FFI + 真实文件 / 真实 SQLite 调用；Rust 的 29 项测试（含 13 项真实格式写入测试）与 Flutter 的 16 项组件测试全部通过。
 
 ![MusicTag Studio Windows 主界面](docs/screenshots/windows-home.png)
 
