@@ -127,11 +127,11 @@ fn rename_plan_apply_and_undo_move_the_file_and_database_row() {
     let history = rename_history(&fixture.db, 10).expect("history");
     assert_eq!(history.len(), 1);
     let canonical_expected = std::fs::canonicalize(&expected).expect("canonical target");
-    assert_eq!(Path::new(&history[0].new_path), canonical_expected);
+    assert_eq!(history[0].new_path, plain_path(&canonical_expected));
 
     let indexed = songs(&fixture.db, None, "title", false, 10, 0).expect("songs");
     assert_eq!(indexed.items.len(), 1);
-    assert_eq!(Path::new(&indexed.items[0].path), canonical_expected);
+    assert_eq!(indexed.items[0].path, plain_path(&canonical_expected));
 
     let undone = undo_rename(&fixture.db, history[0].id).expect("undo");
     assert_eq!(undone.status, "undone");
@@ -139,7 +139,7 @@ fn rename_plan_apply_and_undo_move_the_file_and_database_row() {
     assert!(!expected.exists());
     let restored = songs(&fixture.db, None, "title", false, 10, 0).expect("songs after undo");
     let canonical_original = std::fs::canonicalize(&fixture.path).expect("canonical source");
-    assert_eq!(Path::new(&restored.items[0].path), canonical_original);
+    assert_eq!(restored.items[0].path, plain_path(&canonical_original));
 }
 
 #[test]
@@ -280,4 +280,9 @@ fn set_front_replaces_an_existing_front_cover() {
         "set_front must not accumulate covers"
     );
     assert_eq!(probe.artwork[0].mime_type, "image/png");
+}
+
+fn plain_path(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    text.strip_prefix(r"\\?\").unwrap_or(&text).to_string()
 }
