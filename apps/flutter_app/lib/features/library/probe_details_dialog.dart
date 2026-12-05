@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/utils/formatters.dart';
+import '../../l10n/app_localizations.dart';
 import '../../src/rust/api.dart' as rust;
 
 class ProbeDetailsDialog extends StatelessWidget {
@@ -68,7 +69,7 @@ class ProbeDetailsDialog extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: context.tr('Close'),
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
                   ),
@@ -84,7 +85,7 @@ class ProbeDetailsDialog extends StatelessWidget {
                     _WarningBanner(warnings: probe.warnings),
                     const SizedBox(height: 18),
                   ],
-                  _SectionTitle(title: 'Technical properties'),
+                  _SectionTitle(title: context.tr('Technical properties')),
                   const SizedBox(height: 12),
                   _InfoGrid(
                     entries: [
@@ -113,7 +114,7 @@ class ProbeDetailsDialog extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  _SectionTitle(title: 'Tags'),
+                  _SectionTitle(title: context.tr('Tags')),
                   const SizedBox(height: 8),
                   _TagRow('Title', displayOrDash(probe.title)),
                   _TagRow('Artist', displayOrDash(probe.artist)),
@@ -138,7 +139,7 @@ class ProbeDetailsDialog extends StatelessWidget {
                   _TagRow('Comment', displayOrDash(probe.comment)),
                   if (probe.artwork.isNotEmpty) ...[
                     const SizedBox(height: 22),
-                    _SectionTitle(title: 'Embedded artwork'),
+                    _SectionTitle(title: context.tr('Embedded artwork')),
                     const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
@@ -232,7 +233,7 @@ class ProbeDetailsDialog extends StatelessWidget {
                 children: [
                   FilledButton.tonal(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Close'),
+                    child: Text(context.tr('Close')),
                   ),
                 ],
               ),

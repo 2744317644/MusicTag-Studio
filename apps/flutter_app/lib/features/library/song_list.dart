@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/library_repository.dart';
+import '../../l10n/app_localizations.dart';
 import '../../src/rust/api.dart' as rust;
 import '../shared/empty_state.dart';
 import '../shared/page_header.dart';
@@ -72,7 +73,9 @@ class SongTile extends ConsumerWidget {
                 const SizedBox(width: 8),
               ],
               IconButton(
-                tooltip: song.isFavorite ? 'Remove favorite' : 'Add favorite',
+                tooltip: context.tr(
+                  song.isFavorite ? 'Remove favorite' : 'Add favorite',
+                ),
                 visualDensity: VisualDensity.compact,
                 onPressed: () async {
                   final repository = await ref.read(
@@ -205,7 +208,7 @@ class _SongListPageState extends ConsumerState<SongListPage> {
                   child: TextField(
                     onChanged: (value) => setState(() => _search = value),
                     decoration: InputDecoration(
-                      hintText: 'Search titles, artists, albums…',
+                      hintText: context.tr('Search titles, artists, albums…'),
                       prefixIcon: const Icon(Icons.search_rounded, size: 20),
                       isDense: true,
                       filled: true,
@@ -222,19 +225,31 @@ class _SongListPageState extends ConsumerState<SongListPage> {
                 const Spacer(),
               const SizedBox(width: 12),
               PopupMenuButton<String>(
-                tooltip: 'Sort',
+                tooltip: context.tr('Sort'),
                 initialValue: _sort,
                 onSelected: (value) => setState(() => _sort = value),
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'title', child: Text('Title')),
-                  PopupMenuItem(value: 'artist', child: Text('Artist')),
-                  PopupMenuItem(value: 'album', child: Text('Album')),
-                  PopupMenuItem(value: 'added', child: Text('Recently added')),
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'title',
+                    child: Text(context.tr('Title')),
+                  ),
+                  PopupMenuItem(
+                    value: 'artist',
+                    child: Text(context.tr('Artist')),
+                  ),
+                  PopupMenuItem(
+                    value: 'album',
+                    child: Text(context.tr('Album')),
+                  ),
+                  PopupMenuItem(
+                    value: 'added',
+                    child: Text(context.tr('Recently added')),
+                  ),
                   PopupMenuItem(
                     value: 'updated',
-                    child: Text('Recently edited'),
+                    child: Text(context.tr('Recently edited')),
                   ),
-                  PopupMenuItem(value: 'year', child: Text('Year')),
+                  PopupMenuItem(value: 'year', child: Text(context.tr('Year'))),
                 ],
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -251,7 +266,7 @@ class _SongListPageState extends ConsumerState<SongListPage> {
                     children: [
                       const Icon(Icons.sort_rounded, size: 18),
                       const SizedBox(width: 6),
-                      Text(_sortLabel(_sort)),
+                      Text(context.tr(_sortLabel(_sort))),
                     ],
                   ),
                 ),
@@ -267,7 +282,7 @@ class _SongListPageState extends ConsumerState<SongListPage> {
                 padding: const EdgeInsets.all(28),
                 child: EmptyState(
                   icon: Icons.error_outline_rounded,
-                  title: 'Library unavailable',
+                  title: context.tr('Library unavailable'),
                   message: '$error',
                 ),
               ),
@@ -284,8 +299,8 @@ class _SongListPageState extends ConsumerState<SongListPage> {
                     ),
                     child: EmptyState(
                       icon: Icons.library_music_outlined,
-                      title: widget.emptyTitle,
-                      message: widget.emptyMessage,
+                      title: context.tr(widget.emptyTitle),
+                      message: context.tr(widget.emptyMessage),
                     ),
                   ),
                 );
@@ -297,7 +312,7 @@ class _SongListPageState extends ConsumerState<SongListPage> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(30, 0, 30, 6),
                     child: Text(
-                      '${data.total} track${data.total == 1 ? '' : 's'}',
+                      context.trArgs('{count} tracks', {'count': data.total}),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

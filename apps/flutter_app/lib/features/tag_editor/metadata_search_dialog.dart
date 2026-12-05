@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/online/online_metadata.dart';
 import '../../data/online/online_providers.dart';
 import '../../data/online/online_settings.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Searches MusicBrainz and optionally fetches a Cover Art Archive image.
 /// Returns only a staged selection; nothing is written until the editor saves.
@@ -200,11 +201,11 @@ class _MetadataSearchDialogState extends ConsumerState<MetadataSearchDialog> {
     final settings = ref.watch(onlineSettingsProvider);
     return AlertDialog(
       insetPadding: const EdgeInsets.all(24),
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.travel_explore_rounded, size: 22),
-          SizedBox(width: 10),
-          Text('Find online metadata'),
+          const Icon(Icons.travel_explore_rounded, size: 22),
+          const SizedBox(width: 10),
+          Text(context.tr('Find online metadata')),
         ],
       ),
       content: SizedBox(
@@ -214,8 +215,9 @@ class _MetadataSearchDialogState extends ConsumerState<MetadataSearchDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'MusicBrainz supplies release metadata; Cover Art Archive supplies '
-              'the front cover. Nothing is saved until you press Save in the editor.',
+              context.tr(
+                'MusicBrainz supplies release metadata; Cover Art Archive supplies the front cover. Nothing is saved until you press Save in the editor.',
+              ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -224,9 +226,9 @@ class _MetadataSearchDialogState extends ConsumerState<MetadataSearchDialog> {
               const SizedBox(height: 10),
               _Notice(
                 icon: Icons.cloud_off_rounded,
-                text:
-                    'Online metadata is disabled in Settings. Enable MusicBrainz '
-                    'to search; offline editing keeps working.',
+                text: context.tr(
+                  'Online metadata is disabled in Settings. Enable MusicBrainz to search; offline editing keeps working.',
+                ),
               ),
             ],
             const SizedBox(height: 14),
@@ -236,8 +238,8 @@ class _MetadataSearchDialogState extends ConsumerState<MetadataSearchDialog> {
                   flex: 3,
                   child: TextField(
                     controller: _title,
-                    decoration: const InputDecoration(
-                      labelText: 'Title',
+                    decoration: InputDecoration(
+                      labelText: context.tr('Title'),
                       isDense: true,
                     ),
                     onSubmitted: (_) => _search(),
@@ -248,8 +250,8 @@ class _MetadataSearchDialogState extends ConsumerState<MetadataSearchDialog> {
                   flex: 3,
                   child: TextField(
                     controller: _artist,
-                    decoration: const InputDecoration(
-                      labelText: 'Artist',
+                    decoration: InputDecoration(
+                      labelText: context.tr('Artist'),
                       isDense: true,
                     ),
                     onSubmitted: (_) => _search(),
@@ -260,8 +262,8 @@ class _MetadataSearchDialogState extends ConsumerState<MetadataSearchDialog> {
                   flex: 2,
                   child: TextField(
                     controller: _album,
-                    decoration: const InputDecoration(
-                      labelText: 'Album (optional)',
+                    decoration: InputDecoration(
+                      labelText: context.tr('Album (optional)'),
                       isDense: true,
                     ),
                     onSubmitted: (_) => _search(),
@@ -277,7 +279,11 @@ class _MetadataSearchDialogState extends ConsumerState<MetadataSearchDialog> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.search, size: 18),
-                  label: Text(_searching ? 'Searching...' : 'Search'),
+                  label: Text(
+                    _searching
+                        ? context.tr('Searching...')
+                        : context.tr('Search'),
+                  ),
                 ),
               ],
             ),
@@ -321,7 +327,7 @@ class _MetadataSearchDialogState extends ConsumerState<MetadataSearchDialog> {
       actions: [
         TextButton(
           onPressed: _applying ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.tr('Cancel')),
         ),
         FilledButton.icon(
           onPressed: _selected == null || _applying ? null : _apply,

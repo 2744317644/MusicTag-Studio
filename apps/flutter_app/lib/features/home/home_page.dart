@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/engine/core_engine.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/library_repository.dart';
+import '../../l10n/app_localizations.dart';
 import '../../src/rust/api.dart' as rust;
 import '../shared/empty_state.dart';
 import '../shared/page_header.dart';
@@ -26,20 +27,21 @@ class HomePage extends ConsumerWidget {
         children: [
           PageHeader(
             eyebrow: 'MusicTag Studio',
-            title: 'Your music, your rules.',
-            subtitle:
-                'A private, offline-first workspace for the tags, covers and '
-                'files you already own.',
+            title: context.tr('Your music, your rules.'),
+            subtitle: context.tr(
+              'A private, offline-first workspace for the tags, covers and '
+              'files you already own.',
+            ),
             actions: [
               FilledButton.icon(
                 onPressed: () => pickAndInspectAudio(context, ref),
                 icon: const Icon(Icons.upload_file_rounded, size: 18),
-                label: const Text('Import music'),
+                label: Text(context.tr('Import music')),
               ),
               OutlinedButton.icon(
                 onPressed: () => pickMusicFolder(context, ref),
                 icon: const Icon(Icons.create_new_folder_outlined, size: 18),
-                label: const Text('Add folder'),
+                label: Text(context.tr('Add folder')),
               ),
             ],
           ),
@@ -84,7 +86,7 @@ class _LibraryPulse extends ConsumerWidget {
           borderRadius: BorderRadius.circular(18),
         ),
         child: Text(
-          'Library index unavailable: $error',
+          '${context.tr('Library index unavailable')}: $error',
           style: theme.textTheme.bodySmall,
         ),
       ),
@@ -100,14 +102,26 @@ class _LibraryPulse extends ConsumerWidget {
           spacing: 28,
           runSpacing: 14,
           children: [
-            _PulseMetric(label: 'Tracks', value: '${value.trackCount}'),
-            _PulseMetric(label: 'Albums', value: '${value.albumCount}'),
-            _PulseMetric(label: 'Artists', value: '${value.artistCount}'),
             _PulseMetric(
-              label: 'On disk',
+              label: context.tr('Tracks'),
+              value: '${value.trackCount}',
+            ),
+            _PulseMetric(
+              label: context.tr('Albums'),
+              value: '${value.albumCount}',
+            ),
+            _PulseMetric(
+              label: context.tr('Artists'),
+              value: '${value.artistCount}',
+            ),
+            _PulseMetric(
+              label: context.tr('On disk'),
               value: formatBytes(value.totalBytes),
             ),
-            _PulseMetric(label: 'Favorites', value: '${value.favoriteCount}'),
+            _PulseMetric(
+              label: context.tr('Favorites'),
+              value: '${value.favoriteCount}',
+            ),
           ],
         ),
       ),
@@ -159,11 +173,14 @@ class _RecentSection extends ConsumerWidget {
         Row(
           children: [
             Expanded(
-              child: Text('Recently added', style: theme.textTheme.titleMedium),
+              child: Text(
+                context.tr('Recently added'),
+                style: theme.textTheme.titleMedium,
+              ),
             ),
             TextButton(
               onPressed: () => context.go('/library'),
-              child: const Text('View all'),
+              child: Text(context.tr('View all')),
             ),
           ],
         ),
@@ -185,16 +202,17 @@ class _RecentSection extends ConsumerWidget {
                 ),
                 child: EmptyState(
                   icon: Icons.auto_awesome_motion_rounded,
-                  title: 'Your library is waiting',
-                  message:
-                      'Import audio files or add a folder. The Rust engine '
-                      'reads real tags and indexes them into a local SQLite '
-                      'library.',
+                  title: context.tr('Your library is waiting'),
+                  message: context.tr(
+                    'Import audio files or add a folder. The Rust engine '
+                    'reads real tags and indexes them into a local SQLite '
+                    'library.',
+                  ),
                   actions: [
                     FilledButton.tonalIcon(
                       onPressed: () => pickAndInspectAudio(context, ref),
                       icon: const Icon(Icons.file_open_outlined, size: 18),
-                      label: const Text('Import music'),
+                      label: Text(context.tr('Import music')),
                     ),
                   ],
                 ),
@@ -264,7 +282,7 @@ class _HeroCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'Read tags before\nyou touch anything.',
+                      context.tr('Read tags before\nyou touch anything.'),
                       style: theme.textTheme.headlineSmall?.copyWith(
                         color: Colors.white,
                         height: 1.15,
@@ -274,8 +292,11 @@ class _HeroCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      '$formats audio formats recognised by Lofty, wrapped in a '
-                      'Rust core that verifies every write byte-for-byte.',
+                      context.trArgs(
+                        '{count} audio formats recognised by Lofty, wrapped in a '
+                        'Rust core that verifies every write byte-for-byte.',
+                        {'count': formats},
+                      ),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: Colors.white.withValues(alpha: 0.82),
                         height: 1.5,
@@ -292,7 +313,7 @@ class _HeroCard extends StatelessWidget {
                         const SizedBox(width: 7),
                         Flexible(
                           child: Text(
-                            'No account. No upload. No lock-in.',
+                            context.tr('No account. No upload. No lock-in.'),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: Colors.white.withValues(alpha: 0.85),
                             ),
@@ -411,32 +432,35 @@ class _FeatureRow extends StatelessWidget {
           children: [
             SizedBox(
               width: itemWidth,
-              child: const _FeatureCard(
+              child: _FeatureCard(
                 icon: Icons.graphic_eq_rounded,
-                title: 'Rust tag engine',
-                body:
-                    'One metadata model for MP3, FLAC, M4A, OGG, OPUS, WAV, '
-                    'APE and AAC.',
+                title: context.tr('Rust tag engine'),
+                body: context.tr(
+                  'One metadata model for MP3, FLAC, M4A, OGG, OPUS, WAV, '
+                  'APE and AAC.',
+                ),
               ),
             ),
             SizedBox(
               width: itemWidth,
-              child: const _FeatureCard(
+              child: _FeatureCard(
                 icon: Icons.verified_user_outlined,
-                title: 'Safe by design',
-                body:
-                    'Temp-file validation, hash checks and rollback copies '
-                    'before a file is replaced.',
+                title: context.tr('Safe by design'),
+                body: context.tr(
+                  'Temp-file validation, hash checks and rollback copies '
+                  'before a file is replaced.',
+                ),
               ),
             ),
             SizedBox(
               width: itemWidth,
-              child: const _FeatureCard(
+              child: _FeatureCard(
                 icon: Icons.cloud_off_rounded,
-                title: 'Works offline',
-                body:
-                    'Your library, tags and covers never depend on a server '
-                    'or an account.',
+                title: context.tr('Works offline'),
+                body: context.tr(
+                  'Your library, tags and covers never depend on a server '
+                  'or an account.',
+                ),
               ),
             ),
           ],
@@ -529,7 +553,7 @@ class _EngineErrorCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Rust engine failed to load',
+                  context.tr('Rust engine failed to load'),
                   style: theme.textTheme.titleSmall,
                 ),
                 const SizedBox(height: 4),

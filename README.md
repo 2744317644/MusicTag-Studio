@@ -34,6 +34,7 @@ runners.
 | Template batch rename with DB update and undo | Tested |
 | Metadata normalization and batch front cover | Tested |
 | MusicBrainz + Cover Art Archive search, cache and throttling | Tested; archive.org reachability varies |
+| Simplified Chinese + English UI, language switch | Tested |
 | Safe write pipeline: snapshot, backup, verify, conflict detection | Tested |
 
 > Android/iOS artifacts are produced by GitHub Actions. This machine has no
@@ -188,7 +189,7 @@ CI packages `Runner.app` into `Payload/` and produces an unsigned IPA.
 cargo test -p music_core                       # 45 tests
 cd apps/flutter_app
 flutter analyze
-flutter test                                   # 33 widget/unit tests
+flutter test                                   # 34 widget/unit tests
 flutter test integration_test/core_engine_test.dart -d windows  # 10 FFI tests
 ```
 

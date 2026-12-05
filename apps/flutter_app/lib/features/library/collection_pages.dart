@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/library_repository.dart';
+import '../../l10n/app_localizations.dart';
 import '../../src/rust/api.dart' as rust;
 import '../shared/empty_state.dart';
 import '../shared/page_header.dart';
@@ -18,20 +19,23 @@ class AlbumsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final albums = ref.watch(albumsProvider);
     return _CollectionScaffold(
-      eyebrow: 'Collection',
-      title: 'Albums',
-      subtitle: 'Releases grouped from your indexed tracks, cover art first.',
+      eyebrow: context.tr('Collection'),
+      title: context.tr('Albums'),
+      subtitle: context.tr(
+        'Releases grouped from your indexed tracks, cover art first.',
+      ),
       child: albums.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => _ErrorState(error: '$error'),
         data: (rows) {
           if (rows.isEmpty) {
-            return const _Empty(
+            return _Empty(
               icon: Icons.album_outlined,
-              title: 'No albums yet',
-              message:
-                  'Import tagged tracks and they will be grouped into albums '
-                  'by album title and album artist.',
+              title: context.tr('No albums yet'),
+              message: context.tr(
+                'Import tagged tracks and they will be grouped into albums '
+                'by album title and album artist.',
+              ),
             );
           }
           return GridView.builder(
@@ -132,13 +136,13 @@ class AlbumDetailPage extends ConsumerWidget {
     final album = albums.where((album) => album.id == albumId).firstOrNull;
 
     return _CollectionScaffold(
-      eyebrow: 'Album',
-      title: album?.title ?? 'Album',
+      eyebrow: context.tr('Album'),
+      title: album?.title ?? context.tr('Album'),
       subtitle: album == null
-          ? 'Tracks indexed for this release.'
+          ? context.tr('Tracks indexed for this release.')
           : '${album.albumArtist} · ${album.trackCount} tracks',
       leading: IconButton(
-        tooltip: 'Back to albums',
+        tooltip: context.tr('Back to albums'),
         onPressed: () => context.go('/albums'),
         icon: const Icon(Icons.arrow_back_rounded),
       ),
@@ -147,10 +151,10 @@ class AlbumDetailPage extends ConsumerWidget {
         error: (error, _) => _ErrorState(error: '$error'),
         data: (rows) {
           if (rows.isEmpty) {
-            return const _Empty(
+            return _Empty(
               icon: Icons.music_off_outlined,
-              title: 'No tracks',
-              message: 'This album has no indexed tracks.',
+              title: context.tr('No tracks'),
+              message: context.tr('This album has no indexed tracks.'),
             );
           }
           return ListView.builder(
@@ -172,18 +176,22 @@ class ArtistsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final artists = ref.watch(artistsProvider);
     return _CollectionScaffold(
-      eyebrow: 'Collection',
-      title: 'Artists',
-      subtitle: 'Every performing and album artist in your collection.',
+      eyebrow: context.tr('Collection'),
+      title: context.tr('Artists'),
+      subtitle: context.tr(
+        'Every performing and album artist in your collection.',
+      ),
       child: artists.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => _ErrorState(error: '$error'),
         data: (rows) {
           if (rows.isEmpty) {
-            return const _Empty(
+            return _Empty(
               icon: Icons.person_outline_rounded,
-              title: 'No artists yet',
-              message: 'Artists appear after you import tagged tracks.',
+              title: context.tr('No artists yet'),
+              message: context.tr(
+                'Artists appear after you import tagged tracks.',
+              ),
             );
           }
           return ListView.separated(
@@ -214,18 +222,20 @@ class GenresPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final genres = ref.watch(genresProvider);
     return _CollectionScaffold(
-      eyebrow: 'Collection',
-      title: 'Genres',
-      subtitle: 'Browse your collection by style.',
+      eyebrow: context.tr('Collection'),
+      title: context.tr('Genres'),
+      subtitle: context.tr('Browse your collection by style.'),
       child: genres.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => _ErrorState(error: '$error'),
         data: (rows) {
           if (rows.isEmpty) {
-            return const _Empty(
+            return _Empty(
               icon: Icons.category_outlined,
-              title: 'No genres yet',
-              message: 'Genres are read from real tags during library scans.',
+              title: context.tr('No genres yet'),
+              message: context.tr(
+                'Genres are read from real tags during library scans.',
+              ),
             );
           }
           return ListView.separated(
@@ -256,14 +266,14 @@ class FoldersPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final folders = ref.watch(foldersProvider);
     return _CollectionScaffold(
-      eyebrow: 'Collection',
-      title: 'Folders',
-      subtitle: 'Navigate your music the way it is stored on disk.',
+      eyebrow: context.tr('Collection'),
+      title: context.tr('Folders'),
+      subtitle: context.tr('Navigate your music the way it is stored on disk.'),
       actions: [
         OutlinedButton.icon(
           onPressed: () => pickMusicFolder(context, ref),
           icon: const Icon(Icons.create_new_folder_outlined, size: 18),
-          label: const Text('Add folder'),
+          label: Text(context.tr('Add folder')),
         ),
       ],
       child: folders.when(
@@ -271,12 +281,13 @@ class FoldersPage extends ConsumerWidget {
         error: (error, _) => _ErrorState(error: '$error'),
         data: (rows) {
           if (rows.isEmpty) {
-            return const _Empty(
+            return _Empty(
               icon: Icons.folder_outlined,
-              title: 'No folders indexed',
-              message:
-                  'Add a music folder to scan it. Android SAF and iOS '
-                  'security-scoped bookmarks are wired in the platform phase.',
+              title: context.tr('No folders indexed'),
+              message: context.tr(
+                'Add a music folder to scan it. Android SAF and iOS '
+                'security-scoped bookmarks are wired in the platform phase.',
+              ),
             );
           }
           return ListView.separated(
@@ -310,10 +321,10 @@ class RecentlyAddedPage extends StatelessWidget {
   const RecentlyAddedPage({super.key});
 
   @override
-  Widget build(BuildContext context) => const SongListPage(
-    eyebrow: 'Collection',
-    title: 'Recently Added',
-    subtitle: 'The newest files discovered by your library scans.',
+  Widget build(BuildContext context) => SongListPage(
+    eyebrow: context.tr('Collection'),
+    title: context.tr('Recently Added'),
+    subtitle: context.tr('The newest files discovered by your library scans.'),
     initialSort: 'added',
     searchable: false,
   );
@@ -323,10 +334,10 @@ class RecentlyEditedPage extends StatelessWidget {
   const RecentlyEditedPage({super.key});
 
   @override
-  Widget build(BuildContext context) => const SongListPage(
-    eyebrow: 'Collection',
-    title: 'Recently Edited',
-    subtitle: 'A local trail of every tag write, newest first.',
+  Widget build(BuildContext context) => SongListPage(
+    eyebrow: context.tr('Collection'),
+    title: context.tr('Recently Edited'),
+    subtitle: context.tr('A local trail of every tag write, newest first.'),
     initialSort: 'updated',
     searchable: false,
   );
@@ -336,14 +347,14 @@ class FavoritesPage extends StatelessWidget {
   const FavoritesPage({super.key});
 
   @override
-  Widget build(BuildContext context) => const SongListPage(
-    eyebrow: 'Collection',
-    title: 'Favorites',
-    subtitle: 'The tracks you keep coming back to.',
+  Widget build(BuildContext context) => SongListPage(
+    eyebrow: context.tr('Collection'),
+    title: context.tr('Favorites'),
+    subtitle: context.tr('The tracks you keep coming back to.'),
     favoriteOnly: true,
     searchable: false,
-    emptyTitle: 'No favorites yet',
-    emptyMessage: 'Tap the heart on any track to save it here.',
+    emptyTitle: context.tr('No favorites yet'),
+    emptyMessage: context.tr('Tap the heart on any track to save it here.'),
   );
 }
 

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/locale_controller.dart';
 import '../../app/theme_mode.dart';
 import '../../core/engine/core_engine.dart';
 import '../../data/online/online_settings.dart';
+import '../../l10n/app_localizations.dart';
 import '../diagnostics/storage_self_test_dialog.dart';
 import '../library/import_actions.dart';
 import '../shared/page_header.dart';
@@ -16,10 +18,12 @@ class SettingsPage extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PageHeader(
-          eyebrow: 'System',
-          title: 'Settings',
-          subtitle: 'Engine, appearance, file access and online providers.',
+        PageHeader(
+          eyebrow: context.tr('System'),
+          title: context.tr('Settings'),
+          subtitle: context.tr(
+            'Engine, appearance, file access and online providers.',
+          ),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -27,18 +31,20 @@ class SettingsPage extends ConsumerWidget {
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 880),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _AppearanceSection(),
-                    SizedBox(height: 16),
-                    _EngineSection(),
-                    SizedBox(height: 16),
-                    _FileAccessSection(),
-                    SizedBox(height: 16),
-                    _OnlineSection(),
-                    SizedBox(height: 16),
-                    _AboutSection(),
+                    const _AppearanceSection(),
+                    const SizedBox(height: 16),
+                    const _LanguageSection(),
+                    const SizedBox(height: 16),
+                    const _EngineSection(),
+                    const SizedBox(height: 16),
+                    const _FileAccessSection(),
+                    const SizedBox(height: 16),
+                    const _OnlineSection(),
+                    const SizedBox(height: 16),
+                    const _AboutSection(),
                   ],
                 ),
               ),
@@ -134,27 +140,29 @@ class _AppearanceSection extends ConsumerWidget {
     final mode = ref.watch(themeModeProvider);
     return _SettingsCard(
       icon: Icons.palette_outlined,
-      title: 'Appearance',
-      description: 'Material 3 theme with a light and a dark palette.',
+      title: context.tr('Appearance'),
+      description: context.tr(
+        'Material 3 theme with a light and a dark palette.',
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SegmentedButton<ThemeMode>(
-            segments: const [
+            segments: [
               ButtonSegment(
                 value: ThemeMode.system,
-                label: Text('System'),
-                icon: Icon(Icons.brightness_auto_rounded, size: 18),
+                label: Text(context.tr('System')),
+                icon: const Icon(Icons.brightness_auto_rounded, size: 18),
               ),
               ButtonSegment(
                 value: ThemeMode.light,
-                label: Text('Light'),
-                icon: Icon(Icons.light_mode_rounded, size: 18),
+                label: Text(context.tr('Light')),
+                icon: const Icon(Icons.light_mode_rounded, size: 18),
               ),
               ButtonSegment(
                 value: ThemeMode.dark,
-                label: Text('Dark'),
-                icon: Icon(Icons.dark_mode_rounded, size: 18),
+                label: Text(context.tr('Dark')),
+                icon: const Icon(Icons.dark_mode_rounded, size: 18),
               ),
             ],
             selected: {mode},
@@ -164,8 +172,59 @@ class _AppearanceSection extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Saved locally with shared_preferences. In-memory selection still '
-            'works if preferences are unavailable.',
+            context.tr(
+              'Saved locally with shared_preferences. In-memory selection still '
+              'works if preferences are unavailable.',
+            ),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LanguageSection extends ConsumerWidget {
+  const _LanguageSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final current = ref.watch(localeProvider)?.languageCode ?? 'system';
+    return _SettingsCard(
+      icon: Icons.translate_rounded,
+      title: context.tr('Language'),
+      description: context.tr(
+        'Choose the interface language. "System" follows the operating system.',
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SegmentedButton<String>(
+            segments: [
+              ButtonSegment(
+                value: 'system',
+                label: Text(context.tr('System default')),
+                icon: const Icon(Icons.settings_suggest_outlined, size: 18),
+              ),
+              const ButtonSegment(value: 'en', label: Text('English')),
+              const ButtonSegment(value: 'zh', label: Text('简体中文')),
+            ],
+            selected: {current},
+            onSelectionChanged: (selection) {
+              final value = selection.first;
+              ref
+                  .read(localeProvider.notifier)
+                  .select(value == 'system' ? null : Locale(value));
+            },
+          ),
+          const SizedBox(height: 10),
+          Text(
+            context.tr(
+              'The choice is saved on this device and applied immediately.',
+            ),
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -188,9 +247,10 @@ class _EngineSection extends ConsumerWidget {
 
     return _SettingsCard(
       icon: Icons.memory_rounded,
-      title: 'Rust engine',
-      description:
-          'Lofty-backed metadata core, linked through flutter_rust_bridge.',
+      title: context.tr('Rust engine'),
+      description: context.tr(
+        'Lofty-backed metadata core, linked through flutter_rust_bridge.',
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -205,7 +265,7 @@ class _EngineSection extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Engine failed to initialise',
+                    context.tr('Engine failed to initialise'),
                     style: theme.textTheme.titleSmall?.copyWith(
                       color: theme.colorScheme.onErrorContainer,
                     ),
@@ -225,17 +285,20 @@ class _EngineSection extends ConsumerWidget {
               spacing: 10,
               runSpacing: 10,
               children: [
-                _EngineFact(label: 'Version', value: info.version),
-                _EngineFact(label: 'Bridge', value: info.engine),
+                _EngineFact(label: context.tr('Version'), value: info.version),
+                _EngineFact(label: context.tr('Bridge'), value: info.engine),
                 _EngineFact(
-                  label: 'Platform',
+                  label: context.tr('Platform'),
                   value: '${info.platform} · ${info.architecture}',
                 ),
-                _EngineFact(label: 'Build', value: info.buildProfile),
+                _EngineFact(
+                  label: context.tr('Build'),
+                  value: info.buildProfile,
+                ),
               ],
             ),
             const SizedBox(height: 16),
-            Text('Formats', style: theme.textTheme.labelLarge),
+            Text(context.tr('Formats'), style: theme.textTheme.labelLarge),
             const SizedBox(height: 8),
             Wrap(
               spacing: 7,
@@ -260,8 +323,10 @@ class _EngineSection extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Proves the transactional writer works on this device, using '
-                  'a throwaway file.',
+                  context.tr(
+                    'Proves the transactional writer works on this device, using '
+                    'a throwaway file.',
+                  ),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -340,7 +405,13 @@ class _SelfTestButtonState extends ConsumerState<_SelfTestButton> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Self-test could not run: $error')),
+        SnackBar(
+          content: Text(
+            context.trArgs('Self-test could not run: {error}', {
+              'error': error,
+            }),
+          ),
+        ),
       );
     } finally {
       if (mounted) setState(() => _running = false);
@@ -358,7 +429,9 @@ class _SelfTestButtonState extends ConsumerState<_SelfTestButton> {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : const Icon(Icons.verified_user_outlined, size: 18),
-      label: Text(_running ? 'Running…' : 'Run self-test'),
+      label: Text(
+        _running ? context.tr('Running…') : context.tr('Run self-test'),
+      ),
     );
   }
 }
@@ -371,25 +444,33 @@ class _FileAccessSection extends ConsumerWidget {
     final theme = Theme.of(context);
     return _SettingsCard(
       icon: Icons.folder_open_rounded,
-      title: 'File access',
-      description:
-          'Desktop uses real filesystem paths. Android and iOS import a '
-          'managed copy into the app library so the Rust engine always works '
-          'on a verified local file. Original documents are left untouched.',
+      title: context.tr('File access'),
+      description: context.tr(
+        'Desktop uses real filesystem paths. Android and iOS import a '
+        'managed copy into the app library so the Rust engine always works '
+        'on a verified local file. Original documents are left untouched.',
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final row in const [
-            ('Windows', 'Native file and folder pickers, drag & drop target.'),
+          for (final row in [
             (
-              'Android',
-              'Storage Access Framework picker; selected files and folders are '
-                  'copied into app-managed storage before indexing.',
+              context.tr('Windows'),
+              context.tr('Native file and folder pickers, drag & drop target.'),
             ),
             (
-              'iOS',
-              'UIDocumentPicker / Files with security-scoped access; selected '
-                  'items are copied into app-managed storage before indexing.',
+              context.tr('Android'),
+              context.tr(
+                'Storage Access Framework picker; selected files and folders are '
+                'copied into app-managed storage before indexing.',
+              ),
+            ),
+            (
+              context.tr('iOS'),
+              context.tr(
+                'UIDocumentPicker / Files with security-scoped access; selected '
+                'items are copied into app-managed storage before indexing.',
+              ),
             ),
           ])
             Padding(
@@ -424,7 +505,7 @@ class _FileAccessSection extends ConsumerWidget {
             child: OutlinedButton.icon(
               onPressed: () => pickAndInspectAudio(context, ref),
               icon: const Icon(Icons.file_open_outlined, size: 18),
-              label: const Text('Test picker & read tags'),
+              label: Text(context.tr('Test picker & read tags')),
             ),
           ),
         ],
@@ -442,17 +523,19 @@ class _OnlineSection extends ConsumerWidget {
     final settings = ref.watch(onlineSettingsProvider);
     return _SettingsCard(
       icon: Icons.cloud_outlined,
-      title: 'Online metadata',
-      description:
-          'Optional MusicBrainz and Cover Art Archive lookups, off by default. '
-          'Offline editing never waits for the network.',
+      title: context.tr('Online metadata'),
+      description: context.tr(
+        'Optional MusicBrainz and Cover Art Archive lookups, off by default. '
+        'Offline editing never waits for the network.',
+      ),
       child: Column(
         children: [
           _ProviderSwitch(
-            title: 'MusicBrainz',
-            description:
-                'Recording, artist, release and year search. One request per '
-                'second with a descriptive User-Agent.',
+            title: context.tr('MusicBrainz'),
+            description: context.tr(
+              'Recording, artist, release and year search. One request per '
+              'second with a descriptive User-Agent.',
+            ),
             enabled: settings.musicBrainzEnabled,
             onChanged: (value) => ref
                 .read(onlineSettingsProvider.notifier)
@@ -460,10 +543,11 @@ class _OnlineSection extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           _ProviderSwitch(
-            title: 'Cover Art Archive',
-            description:
-                'Front cover lookup by MusicBrainz release ID, applied as '
-                'embedded artwork.',
+            title: context.tr('Cover Art Archive'),
+            description: context.tr(
+              'Front cover lookup by MusicBrainz release ID, applied as '
+              'embedded artwork.',
+            ),
             enabled: settings.coverArtEnabled,
             onChanged: (value) => ref
                 .read(onlineSettingsProvider.notifier)
@@ -481,9 +565,11 @@ class _OnlineSection extends ConsumerWidget {
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  'Responses are cached in the local SQLite database for 7 days '
-                  '(covers 30 days). Disable a provider and it is never contacted; '
-                  'tag writing stays completely local.',
+                  context.tr(
+                    'Responses are cached in the local SQLite database for 7 days '
+                    '(covers 30 days). Disable a provider and it is never contacted; '
+                    'tag writing stays completely local.',
+                  ),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -553,16 +639,19 @@ class _AboutSection extends ConsumerWidget {
     final info = ref.watch(coreInfoProvider);
     return _SettingsCard(
       icon: Icons.graphic_eq_rounded,
-      title: 'About MusicTag Studio',
-      description:
-          'Local-first metadata, SQLite library and safe batch tooling.',
+      title: context.tr('About MusicTag Studio'),
+      description: context.tr(
+        'Local-first metadata, SQLite library and safe batch tooling.',
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Flutter (Material 3, Riverpod, go_router) on top of a Rust metadata '
-            'core using Lofty. The SQLite library, verified tag/artwork writer, '
-            'editor, batch tools and optional MusicBrainz matching are implemented.',
+            context.tr(
+              'Flutter (Material 3, Riverpod, go_router) on top of a Rust metadata '
+              'core using Lofty. The SQLite library, verified tag/artwork writer, '
+              'editor, batch tools and optional MusicBrainz matching are implemented.',
+            ),
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
               height: 1.5,
@@ -572,14 +661,16 @@ class _AboutSection extends ConsumerWidget {
           Row(
             children: [
               Text(
-                'App 0.1.2',
+                'App 0.1.5',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(width: 12),
               Text(
-                info == null ? 'Engine unavailable' : 'Core ${info.version}',
+                info == null
+                    ? context.tr('Engine unavailable')
+                    : 'Core ${info.version}',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

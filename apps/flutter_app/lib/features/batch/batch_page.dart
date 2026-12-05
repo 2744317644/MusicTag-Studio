@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/library_repository.dart';
+import '../../l10n/app_localizations.dart';
 import '../../src/rust/api.dart' as rust;
 import '../library/cover_actions.dart';
 import '../library/normalize_dialog.dart';
@@ -92,13 +93,17 @@ class _BatchPageState extends ConsumerState<BatchPage> {
   }
 
   String? _validate(List<rust.TagFieldValue> updates) {
-    if (_selected.isEmpty) return 'Select at least one track.';
-    if (updates.isEmpty) return 'Choose at least one field to change.';
+    if (_selected.isEmpty) return context.tr('Select at least one track.');
+    if (updates.isEmpty) {
+      return context.tr('Choose at least one field to change.');
+    }
     for (final field in _batchFields) {
       if (!_enabled.contains(field.key) || !field.numeric) continue;
       final text = (_controllers[field.key]?.text ?? '').trim();
       if (text.isNotEmpty && int.tryParse(text) == null) {
-        return '${field.label} must be a number.';
+        return context.trArgs('{field} must be a number.', {
+          'field': context.tr(field.label),
+        });
       }
     }
     return null;
@@ -116,20 +121,25 @@ class _BatchPageState extends ConsumerState<BatchPage> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text('Apply to ${_selected.length} tracks?'),
+          title: Text(
+            context.trArgs('Apply to {count} tracks?', {
+              'count': _selected.length,
+            }),
+          ),
           content: Text(
-            'Only these fields will be written: '
-            '${updates.map((update) => update.field).join(", ")}.\n\n'
-            'Every file gets an independent verified transaction and a backup.',
+            context.tr(
+              'Only these fields will be written. Every file gets an '
+              'independent verified transaction and a backup.',
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(context.tr('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Apply'),
+              child: Text(context.tr('Apply')),
             ),
           ],
         ),
@@ -139,7 +149,9 @@ class _BatchPageState extends ConsumerState<BatchPage> {
 
     setState(() {
       _working = true;
-      _progress = dryRun ? 'Previewing changes…' : 'Writing tags safely…';
+      _progress = dryRun
+          ? context.tr('Previewing changes…')
+          : context.tr('Writing tags safely…');
     });
     try {
       final repository = await ref.read(libraryRepositoryProvider.future);
@@ -232,20 +244,22 @@ class _BatchPageState extends ConsumerState<BatchPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PageHeader(
-          eyebrow: 'Tools',
-          title: 'Batch Edit',
-          subtitle: 'Change many files at once without touching fields you did not select.',
+          eyebrow: context.tr('Tools'),
+          title: context.tr('Batch Edit'),
+          subtitle: context.tr(
+            'Change many files at once without touching fields you did not select.',
+          ),
           actions: [
             OutlinedButton.icon(
               onPressed: _working ? null : () => _run(dryRun: true),
               icon: const Icon(Icons.visibility_outlined),
-              label: const Text('Preview'),
+              label: Text(context.tr('Preview')),
             ),
             const SizedBox(width: 8),
             FilledButton.icon(
               onPressed: _working ? null : () => _run(dryRun: false),
               icon: const Icon(Icons.playlist_add_check),
-              label: const Text('Apply'),
+              label: Text(context.tr('Apply')),
             ),
           ],
         ),
@@ -269,10 +283,11 @@ class _BatchPageState extends ConsumerState<BatchPage> {
               children: [
                 _StepCard(
                   step: '01',
-                  title: 'Select tracks',
-                  subtitle:
-                      '${_selected.length} of ${available.length} tracks selected · '
-                      'up to 500 shown',
+                  title: context.tr('Select tracks'),
+                  subtitle: context.trArgs(
+                    '{selected} of {total} tracks selected · up to 500 shown',
+                    {'selected': _selected.length, 'total': available.length},
+                  ),
                   trailing: Wrap(
                     spacing: 8,
                     children: [
@@ -284,13 +299,13 @@ class _BatchPageState extends ConsumerState<BatchPage> {
                                   available.map((song) => song.id),
                                 ),
                               ),
-                        child: const Text('Select all'),
+                        child: Text(context.tr('Select all')),
                       ),
                       TextButton(
                         onPressed: _selected.isEmpty
                             ? null
                             : () => setState(_selected.clear),
-                        child: const Text('Clear'),
+                        child: Text(context.tr('Clear')),
                       ),
                     ],
                   ),
@@ -299,12 +314,19 @@ class _BatchPageState extends ConsumerState<BatchPage> {
                     child: songs.when(
                       loading: () =>
                           const Center(child: CircularProgressIndicator()),
-                      error: (error, _) =>
-                          Center(child: Text('Could not load tracks: $error')),
+                      error: (error, _) => Center(
+                        child: Text(
+                          context.trArgs('Could not load tracks: {error}', {
+                            'error': error,
+                          }),
+                        ),
+                      ),
                       data: (page) {
                         if (page.items.isEmpty) {
-                          return const Center(
-                            child: Text('Import music before batch editing.'),
+                          return Center(
+                            child: Text(
+                              context.tr('Import music before batch editing.'),
+                            ),
                           );
                         }
                         return ListView.builder(
@@ -370,8 +392,10 @@ class _BatchPageState extends ConsumerState<BatchPage> {
                 const SizedBox(height: 16),
                 _StepCard(
                   step: '02',
-                  title: 'Choose fields',
-                  subtitle: 'Only checked fields are sent. Leave a checked field empty to clear it.',
+                  title: context.tr('Choose fields'),
+                  subtitle: context.tr(
+                    'Only checked fields are sent. Leave a checked field empty to clear it.',
+                  ),
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       final columns = constraints.maxWidth >= 760 ? 2 : 1;
@@ -407,9 +431,9 @@ class _BatchPageState extends ConsumerState<BatchPage> {
                                           ? TextInputType.number
                                           : TextInputType.text,
                                       decoration: InputDecoration(
-                                        labelText: field.label,
+                                        labelText: context.tr(field.label),
                                         hintText: field.multiValue
-                                            ? 'Use ; between values'
+                                            ? context.tr('Use ; between values')
                                             : null,
                                       ),
                                     ),
@@ -425,11 +449,12 @@ class _BatchPageState extends ConsumerState<BatchPage> {
                 const SizedBox(height: 16),
                 _StepCard(
                   step: '03',
-                  title: 'Preview, then write',
-                  subtitle:
-                      'Preview performs a dry run through the Rust previewer and '
-                      'changes nothing. Apply writes each file in its own verified '
-                      'transaction with a backup, then refreshes the index.',
+                  title: context.tr('Preview, then write'),
+                  subtitle: context.tr(
+                    'Preview performs a dry run through the Rust previewer and '
+                    'changes nothing. Apply writes each file in its own verified '
+                    'transaction with a backup, then refreshes the index.',
+                  ),
                   child: Row(
                     children: [
                       Icon(
@@ -437,11 +462,13 @@ class _BatchPageState extends ConsumerState<BatchPage> {
                         color: theme.colorScheme.primary,
                       ),
                       const SizedBox(width: 10),
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Conflicts and per-file failures are reported without '
-                          'stopping the remaining tracks. Unselected fields and '
-                          'unknown frames are preserved.',
+                          context.tr(
+                            'Conflicts and per-file failures are reported without '
+                            'stopping the remaining tracks. Unselected fields and '
+                            'unknown frames are preserved.',
+                          ),
                         ),
                       ),
                     ],
@@ -482,18 +509,20 @@ class _BatchToolsBar extends StatelessWidget {
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'File name & cleanup tools',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                    context.tr('File name & cleanup tools'),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  SizedBox(height: 2),
+                  const SizedBox(height: 2),
                   Text(
-                    'Preview before anything moves or changes. Front-cover '
-                    'updates keep other artwork types.',
+                    context.tr(
+                      'Preview before anything moves or changes. Front-cover '
+                      'updates keep other artwork types.',
+                    ),
                   ),
                 ],
               ),
@@ -507,17 +536,17 @@ class _BatchToolsBar extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: enabled ? onRename : null,
                   icon: const Icon(Icons.drive_file_rename_outline, size: 18),
-                  label: const Text('Rename'),
+                  label: Text(context.tr('Rename')),
                 ),
                 OutlinedButton.icon(
                   onPressed: enabled ? onNormalize : null,
                   icon: const Icon(Icons.auto_fix_high, size: 18),
-                  label: const Text('Normalize'),
+                  label: Text(context.tr('Normalize')),
                 ),
                 OutlinedButton.icon(
                   onPressed: enabled ? onCover : null,
                   icon: const Icon(Icons.image_outlined, size: 18),
-                  label: const Text('Front cover'),
+                  label: Text(context.tr('Front cover')),
                 ),
               ],
             ),
@@ -607,7 +636,9 @@ class _BatchReportDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AlertDialog(
-      title: Text(report.dryRun ? 'Preview complete' : 'Batch edit complete'),
+      title: Text(
+        context.tr(report.dryRun ? 'Preview complete' : 'Batch edit complete'),
+      ),
       content: SizedBox(
         width: 640,
         height: 440,
@@ -615,8 +646,14 @@ class _BatchReportDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${report.succeeded} succeeded · ${report.failed} failed · '
-              '${report.requested} requested',
+              context.trArgs(
+                '{succeeded} succeeded · {failed} failed · {requested} requested',
+                {
+                  'succeeded': report.succeeded,
+                  'failed': report.failed,
+                  'requested': report.requested,
+                },
+              ),
               style: theme.textTheme.titleSmall,
             ),
             const SizedBox(height: 12),
@@ -642,16 +679,16 @@ class _BatchReportDialog extends StatelessWidget {
                     subtitle: Text(
                       item.success
                           ? (item.diffs.isEmpty
-                                ? 'No field changes'
+                                ? context.tr('No field changes')
                                 : item.diffs
                                       .map(
                                         (diff) =>
                                             '${diff.field}: '
-                                            '${diff.before.isEmpty ? "—" : diff.before} → '
-                                            '${diff.after.isEmpty ? "clear" : diff.after}',
+                                            '${diff.before.isEmpty ? "—" : diff.before} -> '
+                                            '${diff.after.isEmpty ? context.tr("clear") : diff.after}',
                                       )
                                       .join(' · '))
-                          : (item.error ?? 'Failed'),
+                          : (item.error ?? context.tr('Failed')),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -665,7 +702,7 @@ class _BatchReportDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Close'),
+          child: Text(context.tr('Close')),
         ),
       ],
     );

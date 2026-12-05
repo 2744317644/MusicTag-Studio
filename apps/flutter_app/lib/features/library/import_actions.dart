@@ -7,6 +7,7 @@ import '../../core/engine/core_engine.dart';
 import '../../core/platform/file_access.dart';
 import '../../core/platform/mobile_file_bridge.dart';
 import '../../data/library_repository.dart';
+import '../../l10n/app_localizations.dart';
 import '../../src/rust/api.dart' as rust;
 import 'probe_details_dialog.dart';
 
@@ -37,8 +38,9 @@ Future<void> pickAndInspectAudio(BuildContext context, WidgetRef ref) async {
       if (!context.mounted) return;
       final copied = await _runWithSpinner(
         context,
-        'Importing ${files.length} managed '
-        '${files.length == 1 ? 'copy' : 'copies'}…',
+        context.trArgs('Importing {count} managed copies…', {
+          'count': files.length,
+        }),
         () => bridge.copyFiles(
           uris: files.map((file) => file.uri).toList(),
           targetDir: location.importsDir,
@@ -50,13 +52,12 @@ Future<void> pickAndInspectAudio(BuildContext context, WidgetRef ref) async {
     } else {
       localPaths.addAll(files.map((file) => file.path).whereType<String>());
       if (localPaths.isEmpty) {
-        final uris = files.map((file) => file.uri).join('\n');
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              'The picker returned document URIs without filesystem paths:\n'
-              '$uris\n\nManaged mobile imports are available on Android and '
-              'iOS. Desktop builds use real filesystem paths.',
+              context.tr(
+                'The picker returned document URIs without filesystem paths.',
+              ),
             ),
             showCloseIcon: true,
           ),
@@ -70,8 +71,12 @@ Future<void> pickAndInspectAudio(BuildContext context, WidgetRef ref) async {
         SnackBar(
           content: Text(
             managedCopies == 0
-                ? 'No readable audio files were returned by the picker.'
-                : 'The platform could not materialize the selected files.',
+                ? context.tr(
+                    'No readable audio files were returned by the picker.',
+                  )
+                : context.tr(
+                    'The platform could not materialize the selected files.',
+                  ),
           ),
           showCloseIcon: true,
         ),
@@ -83,8 +88,7 @@ Future<void> pickAndInspectAudio(BuildContext context, WidgetRef ref) async {
     if (!context.mounted) return;
     final report = await _runWithProgress(
       context,
-      'Indexing ${localPaths.length} file'
-      '${localPaths.length == 1 ? '' : 's'}…',
+      context.trArgs('Indexing {count} files…', {'count': localPaths.length}),
       () => repository.importFiles(localPaths),
     );
     if (report == null || !context.mounted) return;
@@ -99,9 +103,10 @@ Future<void> pickAndInspectAudio(BuildContext context, WidgetRef ref) async {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            'Imported $managedCopies managed '
-            '${managedCopies == 1 ? 'copy' : 'copies'}. The original files '
-            'were not modified.',
+            context.trArgs(
+              'Imported {count} managed copies. The original files were not modified.',
+              {'count': managedCopies},
+            ),
           ),
           showCloseIcon: true,
         ),
@@ -117,19 +122,28 @@ Future<void> pickAndInspectAudio(BuildContext context, WidgetRef ref) async {
             ProbeDetailsDialog(probe: probe, selectionCount: files.length),
       );
     } catch (error) {
+      if (!context.mounted) return;
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            'Indexed, but could not read the selected file: $error',
+            context.trArgs(
+              'Indexed, but could not read the selected file: {error}',
+              {'error': error},
+            ),
           ),
           showCloseIcon: true,
         ),
       );
     }
   } catch (error) {
+    if (!context.mounted) return;
     messenger.showSnackBar(
       SnackBar(
-        content: Text('Could not import the selected files: $error'),
+        content: Text(
+          context.trArgs('Could not import the selected files: {error}', {
+            'error': error,
+          }),
+        ),
         showCloseIcon: true,
       ),
     );
@@ -153,14 +167,16 @@ Future<void> pickMusicFolder(BuildContext context, WidgetRef ref) async {
       if (!context.mounted) return;
       final copied = await _runWithSpinner(
         context,
-        'Importing a managed copy of the selected folder…',
+        context.tr('Importing a managed copy of the selected folder…'),
         () => bridge.copyDirectory(uri: directory, targetDir: targetDir),
       );
       if (copied == null || !context.mounted) return;
       if (copied.isEmpty) {
         messenger.showSnackBar(
-          const SnackBar(
-            content: Text('No readable audio files were found in that folder.'),
+          SnackBar(
+            content: Text(
+              context.tr('No readable audio files were found in that folder.'),
+            ),
             showCloseIcon: true,
           ),
         );
@@ -171,8 +187,9 @@ Future<void> pickMusicFolder(BuildContext context, WidgetRef ref) async {
       if (!context.mounted) return;
       final report = await _runWithProgress(
         context,
-        'Indexing ${copied.length} managed '
-        '${copied.length == 1 ? 'file' : 'files'}…',
+        context.trArgs('Indexing {count} managed files…', {
+          'count': copied.length,
+        }),
         () => repository.importFiles(copied),
       );
       if (report == null || !context.mounted) return;
@@ -185,9 +202,10 @@ Future<void> pickMusicFolder(BuildContext context, WidgetRef ref) async {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            'Imported ${copied.length} managed '
-            '${copied.length == 1 ? 'copy' : 'copies'} from that folder. The '
-            'original files were not modified.',
+            context.trArgs(
+              'Imported {count} managed copies from that folder. The original files were not modified.',
+              {'count': copied.length},
+            ),
           ),
           showCloseIcon: true,
         ),
@@ -200,7 +218,7 @@ Future<void> pickMusicFolder(BuildContext context, WidgetRef ref) async {
     if (!context.mounted) return;
     final report = await _runWithProgress(
       context,
-      'Scanning ${directory.path}…',
+      context.trArgs('Scanning {path}…', {'path': directory.path}),
       () => repository.scanFolder(rootPath),
     );
     if (report == null || !context.mounted) return;
@@ -210,9 +228,14 @@ Future<void> pickMusicFolder(BuildContext context, WidgetRef ref) async {
       builder: (_) => LibraryScanDialog(report: report),
     );
   } catch (error) {
+    if (!context.mounted) return;
     messenger.showSnackBar(
       SnackBar(
-        content: Text('Could not scan the folder: $error'),
+        content: Text(
+          context.trArgs('Could not scan the folder: {error}', {
+            'error': error,
+          }),
+        ),
         showCloseIcon: true,
       ),
     );
@@ -223,39 +246,37 @@ Future<T?> _runWithSpinner<T>(
   BuildContext context,
   String message,
   Future<T> Function() task,
-) async {
-  showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (_) => _ProgressDialog(message: message),
-  );
-  await Future<void>.delayed(const Duration(milliseconds: 120));
-  try {
-    return await task();
-  } finally {
-    if (context.mounted) {
-      Navigator.of(context, rootNavigator: true).maybePop();
-    }
-  }
+) {
+  return _runWithProgress<T>(context, message, task);
 }
 
-Future<rust.LibraryScanReport?> _runWithProgress(
+/// Shows a modal progress dialog and guarantees its removal before the caller
+/// opens the next dialog. Using a [DialogRoute] reference (instead of
+/// `maybePop`) avoids the race where the progress route is popped late and
+/// leaves a permanent "Scanning…" dialog on screen.
+Future<T?> _runWithProgress<T>(
   BuildContext context,
   String message,
-  Future<rust.LibraryScanReport> Function() task,
+  Future<T> Function() task,
 ) async {
-  showDialog<void>(
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final route = DialogRoute<T>(
     context: context,
     barrierDismissible: false,
     builder: (_) => _ProgressDialog(message: message),
   );
-  await Future<void>.delayed(const Duration(milliseconds: 120));
+  navigator.push(route);
+  // Let the route finish being installed before a very fast task completes.
+  await Future<void>.delayed(const Duration(milliseconds: 80));
   try {
     return await task();
   } finally {
-    if (context.mounted) {
-      Navigator.of(context, rootNavigator: true).maybePop();
+    if (navigator.mounted && route.isActive) {
+      navigator.removeRoute(route);
     }
+    // removeRoute is synchronous; give the overlay one frame to disappear so
+    // the result dialog is never queued behind a stale progress route.
+    await Future<void>.delayed(const Duration(milliseconds: 32));
   }
 }
 
@@ -300,7 +321,11 @@ class LibraryScanDialog extends StatelessWidget {
             color: failed ? theme.colorScheme.error : theme.colorScheme.primary,
           ),
           const SizedBox(width: 10),
-          Text(failed ? 'Scan finished with issues' : 'Library updated'),
+          Text(
+            failed
+                ? context.tr('Scan finished with issues')
+                : context.tr('Library updated'),
+          ),
         ],
       ),
       content: SizedBox(
@@ -320,19 +345,19 @@ class LibraryScanDialog extends StatelessWidget {
               spacing: 10,
               runSpacing: 8,
               children: [
-                _Stat(label: 'Scanned', value: report.scanned),
-                _Stat(label: 'Added', value: report.added),
-                _Stat(label: 'Updated', value: report.updated),
-                _Stat(label: 'Skipped', value: report.skipped),
+                _Stat(label: context.tr('Scanned'), value: report.scanned),
+                _Stat(label: context.tr('Added'), value: report.added),
+                _Stat(label: context.tr('Updated'), value: report.updated),
+                _Stat(label: context.tr('Skipped'), value: report.skipped),
                 if (report.removed > 0)
-                  _Stat(label: 'Removed', value: report.removed),
+                  _Stat(label: context.tr('Removed'), value: report.removed),
                 if (report.failed > 0)
-                  _Stat(label: 'Failed', value: report.failed),
+                  _Stat(label: context.tr('Failed'), value: report.failed),
               ],
             ),
             const SizedBox(height: 10),
             Text(
-              'Finished in ${report.durationMs} ms.',
+              context.trArgs('Finished in {ms} ms.', {'ms': report.durationMs}),
               style: theme.textTheme.bodySmall,
             ),
             if (report.errors.isNotEmpty) ...[
@@ -356,7 +381,7 @@ class LibraryScanDialog extends StatelessWidget {
       actions: [
         FilledButton.tonal(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Done'),
+          child: Text(context.tr('Done')),
         ),
       ],
     );

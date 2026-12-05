@@ -51,10 +51,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No indexed songs yet'), findsOneWidget);
-    expect(
-      find.textContaining('Your local index is empty'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Your local index is empty'), findsOneWidget);
     expect(find.text('Import music'), findsOneWidget);
   });
 
@@ -84,9 +81,6 @@ void main() {
     await tester.pumpWidget(_buildApp(FakeLibraryRepository()));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Sample Artist · Sample Album · FLAC'),
-      findsOneWidget,
-    );
+    expect(find.text('Sample Artist · Sample Album · FLAC'), findsOneWidget);
   });
 }

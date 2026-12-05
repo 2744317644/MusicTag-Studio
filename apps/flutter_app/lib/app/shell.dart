@@ -9,6 +9,7 @@ import '../core/utils/formatters.dart';
 import '../data/library_repository.dart';
 import '../features/library/song_list.dart';
 import '../features/shared/empty_state.dart';
+import '../l10n/app_localizations.dart';
 import '../src/rust/api.dart' as rust;
 import 'destinations.dart';
 
@@ -92,7 +93,7 @@ class _MobileShell extends StatelessWidget {
             NavigationDestination(
               icon: Icon(destination.icon),
               selectedIcon: Icon(destination.selectedIcon),
-              label: destination.label,
+              label: context.tr(destination.label),
             ),
         ],
       ),
@@ -177,7 +178,7 @@ class _Sidebar extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 16, 12, 6),
                     child: Text(
-                      entry.key.toUpperCase(),
+                      context.tr(entry.key).toUpperCase(),
                       style: theme.textTheme.labelSmall?.copyWith(
                         letterSpacing: 1.4,
                         fontWeight: FontWeight.w700,
@@ -217,8 +218,8 @@ class _Sidebar extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       info == null
-                          ? 'Rust engine unavailable'
-                          : 'Local engine · v${info.version}',
+                          ? context.tr('Rust engine unavailable')
+                          : '${context.tr('Local engine')} · v${info.version}',
                       style: theme.textTheme.bodySmall,
                     ),
                   ),
@@ -265,7 +266,7 @@ class _SidebarTile extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    destination.label,
+                    context.tr(destination.label),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -346,7 +347,9 @@ class _SelectedTrack extends ConsumerWidget {
         Row(
           children: [
             IconButton.filledTonal(
-              tooltip: song.isFavorite ? 'Remove favorite' : 'Add favorite',
+              tooltip: context.tr(
+                song.isFavorite ? 'Remove favorite' : 'Add favorite',
+              ),
               onPressed: () async {
                 final repository = await ref.read(
                   libraryRepositoryProvider.future,
@@ -365,29 +368,38 @@ class _SelectedTrack extends ConsumerWidget {
             TextButton(
               onPressed: () =>
                   ref.read(selectedSongProvider.notifier).select(null),
-              child: const Text('Clear'),
+              child: Text(context.tr('Clear')),
             ),
           ],
         ),
         const SizedBox(height: 8),
-        _InspectorRow(label: 'Format', value: song.formatId.toUpperCase()),
         _InspectorRow(
-          label: 'Duration',
+          label: context.tr('Format'),
+          value: song.formatId.toUpperCase(),
+        ),
+        _InspectorRow(
+          label: context.tr('Duration'),
           value: formatDuration(
             song.durationMs == null ? null : BigInt.from(song.durationMs!),
           ),
         ),
-        _InspectorRow(label: 'Bitrate', value: formatBitrate(song.bitrateKbps)),
         _InspectorRow(
-          label: 'Sample rate',
+          label: context.tr('Bitrate'),
+          value: formatBitrate(song.bitrateKbps),
+        ),
+        _InspectorRow(
+          label: context.tr('Sample rate'),
           value: formatSampleRate(song.sampleRateHz),
         ),
         if (song.year != null)
-          _InspectorRow(label: 'Year', value: '${song.year}'),
+          _InspectorRow(label: context.tr('Year'), value: '${song.year}'),
         if (song.trackNumber != null)
-          _InspectorRow(label: 'Track', value: '${song.trackNumber}'),
+          _InspectorRow(
+            label: context.tr('Track'),
+            value: '${song.trackNumber}',
+          ),
         if (song.genre != null)
-          _InspectorRow(label: 'Genre', value: song.genre!),
+          _InspectorRow(label: context.tr('Genre'), value: song.genre!),
         const SizedBox(height: 8),
         SelectableText(
           song.path,
@@ -401,7 +413,7 @@ class _SelectedTrack extends ConsumerWidget {
           child: FilledButton.icon(
             onPressed: () => context.push('/editor/${song.id}'),
             icon: const Icon(Icons.edit_outlined),
-            label: const Text('Edit tags'),
+            label: Text(context.tr('Edit tags')),
           ),
         ),
       ],
@@ -465,7 +477,10 @@ class _InspectorPanel extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text('Inspector', style: theme.textTheme.titleMedium),
+                  child: Text(
+                    context.tr('Inspector'),
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
                 Icon(
                   Icons.tune_rounded,
@@ -505,13 +520,15 @@ class _InspectorPanel extends ConsumerWidget {
               ),
               const SizedBox(height: 18),
               Text(
-                'No track selected',
+                context.tr('No track selected'),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleSmall,
               ),
               const SizedBox(height: 6),
               Text(
-                'Select a song in your library to inspect and edit its tags here.',
+                context.tr(
+                  'Select a song in your library to inspect and edit its tags here.',
+                ),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -523,7 +540,7 @@ class _InspectorPanel extends ConsumerWidget {
             const SizedBox(height: 24),
             const Divider(),
             const SizedBox(height: 18),
-            Text('Engine', style: theme.textTheme.labelLarge),
+            Text(context.tr('Engine'), style: theme.textTheme.labelLarge),
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(14),
@@ -551,7 +568,9 @@ class _InspectorPanel extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          info == null ? 'Unavailable' : 'Rust core online',
+                          info == null
+                              ? context.tr('Unavailable')
+                              : context.tr('Rust core online'),
                           style: theme.textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
@@ -573,7 +592,7 @@ class _InspectorPanel extends ConsumerWidget {
             ),
             if (formats.isNotEmpty) ...[
               const SizedBox(height: 20),
-              Text('Formats', style: theme.textTheme.labelLarge),
+              Text(context.tr('Formats'), style: theme.textTheme.labelLarge),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 6,
@@ -595,8 +614,10 @@ class _InspectorPanel extends ConsumerWidget {
             EmptyState(
               compact: true,
               icon: Icons.verified_user_outlined,
-              title: 'Safe writes',
-              message: 'Replacements are verified byte-for-byte and keep a rollback copy.',
+              title: context.tr('Safe writes'),
+              message: context.tr(
+                'Replacements are verified byte-for-byte and keep a rollback copy.',
+              ),
             ),
           ],
         ),

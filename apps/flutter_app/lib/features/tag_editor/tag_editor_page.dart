@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/engine/core_engine.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/library_repository.dart';
+import '../../l10n/app_localizations.dart';
 import '../../data/online/online_metadata.dart';
 import '../../src/rust/api.dart' as rust;
 import 'metadata_search_dialog.dart';
@@ -407,9 +408,9 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
-                      '${_labelFor(update.field)}: '
+                      '${context.tr(_labelFor(update.field))}: '
                       '${_savedValues[update.field]?.isEmpty ?? true ? "-" : _savedValues[update.field]}'
-                      '  -> ${update.values.isEmpty ? "clear" : update.values.join("; ")}',
+                      '  -> ${update.values.isEmpty ? context.tr("clear") : update.values.join("; ")}',
                     ),
                   ),
                 if (artwork.isNotEmpty)
@@ -766,7 +767,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Back',
+            tooltip: context.tr('Back'),
             onPressed: () async {
               if (_dirty) {
                 await _confirmLeave();
@@ -782,7 +783,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Edit tags',
+                  context.tr('Edit tags'),
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -802,13 +803,13 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
             Padding(
               padding: const EdgeInsets.only(right: 10),
               child: Chip(
-                label: const Text('Unsaved'),
+                label: Text(context.tr('Unsaved')),
                 visualDensity: VisualDensity.compact,
                 backgroundColor: theme.colorScheme.tertiaryContainer,
               ),
             ),
           IconButton(
-            tooltip: 'Find online metadata',
+            tooltip: context.tr('Find online metadata'),
             onPressed: _saving ? null : _findMetadata,
             icon: const Icon(Icons.travel_explore_rounded),
           ),
@@ -837,7 +838,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.save_outlined),
-            label: Text(_saving ? 'Saving...' : 'Save'),
+            label: Text(_saving ? context.tr('Saving...') : context.tr('Save')),
           ),
         ],
       ),
@@ -870,7 +871,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
           ),
         ),
         Text(
-          'Writes are verified byte-for-byte',
+          context.tr('Writes are verified byte-for-byte'),
           style: theme.textTheme.labelSmall?.copyWith(
             color: theme.colorScheme.primary,
           ),
@@ -883,29 +884,31 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
     return Column(
       children: [
         _EditorCard(
-          title: 'Basic information',
-          subtitle: 'Only changed fields are written.',
+          title: context.tr('Basic information'),
+          subtitle: context.tr('Only changed fields are written.'),
           child: _fieldGrid(_basicFields),
         ),
         const SizedBox(height: 16),
         _EditorCard(
-          title: 'Numbering',
-          subtitle: 'Track and disc positions. Empty clears the value.',
+          title: context.tr('Numbering'),
+          subtitle: context.tr(
+            'Track and disc positions. Empty clears the value.',
+          ),
           child: _fieldGrid(_numberFields),
         ),
         const SizedBox(height: 16),
         _EditorCard(
-          title: 'Credits & flags',
-          subtitle: 'Composer, rights and technical metadata.',
+          title: context.tr('Credits & flags'),
+          subtitle: context.tr('Composer, rights and technical metadata.'),
           child: Column(
             children: [
               _fieldGrid(_creditFields),
               const SizedBox(height: 8),
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Compilation'),
-                subtitle: const Text(
-                  'Marks this track as part of a compilation.',
+                title: Text(context.tr('Compilation')),
+                subtitle: Text(
+                  context.tr('Marks this track as part of a compilation.'),
                 ),
                 value: _compilation,
                 onChanged: (value) {
@@ -917,7 +920,7 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
               ),
               Row(
                 children: [
-                  const Expanded(child: Text('Rating')),
+                  Expanded(child: Text(context.tr('Rating'))),
                   for (var star = 1; star <= 5; star++)
                     IconButton(
                       tooltip: '$star star${star == 1 ? "" : "s"}',
@@ -940,8 +943,8 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
         ),
         const SizedBox(height: 16),
         _EditorCard(
-          title: 'Notes',
-          subtitle: 'Comments and synchronized lyrics.',
+          title: context.tr('Notes'),
+          subtitle: context.tr('Comments and synchronized lyrics.'),
           child: _fieldGrid(_noteFields),
         ),
       ],
@@ -968,8 +971,8 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
                       ? TextInputType.number
                       : TextInputType.text,
                   decoration: InputDecoration(
-                    labelText: spec.label,
-                    hintText: spec.hint,
+                    labelText: context.tr(spec.label),
+                    hintText: spec.hint == null ? null : context.tr(spec.hint!),
                   ),
                 ),
               ),
@@ -982,8 +985,8 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
   Widget _buildArtworkCard(ThemeData theme) {
     final bytes = _pendingCoverBytes ?? (_removeCover ? null : _coverBytes);
     return _EditorCard(
-      title: 'Cover art',
-      subtitle: 'Front cover · JPG or PNG',
+      title: context.tr('Cover art'),
+      subtitle: context.tr('Front cover · JPG or PNG'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1006,8 +1009,9 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
           const SizedBox(height: 12),
           if (_artworks.isNotEmpty)
             Text(
-              '${_artworks.length} embedded picture'
-              '${_artworks.length == 1 ? "" : "s"} · first is shown',
+              context.trArgs('{count} embedded pictures · first is shown', {
+                'count': _artworks.length,
+              }),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -1020,7 +1024,11 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
               OutlinedButton.icon(
                 onPressed: _pickCover,
                 icon: const Icon(Icons.image_outlined),
-                label: Text(_artworks.isEmpty ? 'Add cover' : 'Replace cover'),
+                label: Text(
+                  _artworks.isEmpty
+                      ? context.tr('Add cover')
+                      : context.tr('Replace cover'),
+                ),
               ),
               if (_artworks.isNotEmpty || _pendingCoverBytes != null)
                 TextButton.icon(
@@ -1039,10 +1047,11 @@ class _TagEditorPageState extends ConsumerState<TagEditorPage> {
     final extras = probe.extraTags;
     if (extras.isEmpty) return const SizedBox.shrink();
     return _EditorCard(
-      title: 'Other tags in this file',
-      subtitle:
-          '${extras.length} additional entries are preserved untouched. '
-          'Custom-key writing is not enabled yet.',
+      title: context.tr('Other tags in this file'),
+      subtitle: context.trArgs(
+        '{count} additional entries are preserved untouched. Custom-key writing is not enabled yet.',
+        {'count': extras.length},
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 220),
         child: ListView.builder(

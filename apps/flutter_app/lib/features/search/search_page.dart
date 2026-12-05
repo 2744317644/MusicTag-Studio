@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/library_repository.dart';
+import '../../l10n/app_localizations.dart';
 import '../library/import_actions.dart';
 import '../library/song_list.dart';
 import '../shared/empty_state.dart';
@@ -28,12 +29,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PageHeader(
-          eyebrow: 'Discover',
-          title: 'Search',
-          subtitle:
-              'Find tracks in your local library first. Online metadata is an '
-              'optional enhancement, never a requirement.',
+        PageHeader(
+          eyebrow: context.tr('Discover'),
+          title: context.tr('Search'),
+          subtitle: context.tr(
+            'Find tracks in your local library first. Online metadata is an '
+            'optional enhancement, never a requirement.',
+          ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(28, 0, 28, 14),
@@ -41,9 +43,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             autofocus: true,
             onChanged: (value) => setState(() => _query = value),
             decoration: InputDecoration(
-              hintText: 'Search titles, artists, albums, file names…',
+              hintText: context.tr(
+                'Search titles, artists, albums, file names…',
+              ),
               prefixIcon: const Icon(Icons.search_rounded),
-              suffixText: 'Local index',
+              suffixText: context.tr('Local index'),
               filled: true,
               fillColor: theme.colorScheme.surfaceContainerHighest.withValues(
                 alpha: 0.35,
@@ -66,7 +70,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       padding: const EdgeInsets.all(28),
                       child: EmptyState(
                         icon: Icons.error_outline_rounded,
-                        title: 'Search failed',
+                        title: context.tr('Search failed'),
                         message: '$error',
                       ),
                     ),
@@ -76,10 +80,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       return Center(
                         child: EmptyState(
                           icon: Icons.search_off_rounded,
-                          title: 'No matches for "$trimmed"',
-                          message:
-                              'Search covers titles, artists, albums and file '
-                              'names in the local index.',
+                          title: context.trArgs('No matches for "{query}"', {
+                            'query': trimmed,
+                          }),
+                          message: context.tr(
+                            'Search covers titles, artists, albums and file '
+                            'names in the local index.',
+                          ),
                         ),
                       );
                     }
@@ -89,7 +96,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(30, 0, 30, 6),
                           child: Text(
-                            '${page.total} result${page.total == 1 ? '' : 's'}',
+                            context.trArgs('{count} results', {
+                              'count': page.total,
+                            }),
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -133,32 +142,35 @@ class _EmptySearch extends StatelessWidget {
               ),
               borderRadius: BorderRadius.circular(22),
             ),
-            child: const EmptyState(
+            child: EmptyState(
               icon: Icons.search_rounded,
-              title: 'Search your library',
-              message:
-                  'Start typing to search titles, artists, albums and file '
-                  'names. Everything is read from your local SQLite index.',
+              title: context.tr('Search your library'),
+              message: context.tr(
+                'Start typing to search titles, artists, albums and file '
+                'names. Everything is read from your local SQLite index.',
+              ),
             ),
           ),
           const SizedBox(height: 16),
-          const _SearchLane(
+          _SearchLane(
             icon: Icons.cloud_outlined,
-            title: 'MusicBrainz + Cover Art Archive',
-            body:
-                'Search artist, release, recording and release group; compare '
-                'online candidates with your local tags.',
-            phase: 'Phase 5',
-            available: false,
+            title: context.tr('MusicBrainz + Cover Art Archive'),
+            body: context.tr(
+              'Search artist, release, recording and release group; compare '
+              'online candidates with your local tags.',
+            ),
+            phase: context.tr('Optional'),
+            available: true,
           ),
           const SizedBox(height: 12),
-          const _SearchLane(
+          _SearchLane(
             icon: Icons.wifi_off_rounded,
-            title: 'Offline by default',
-            body:
-                'Network failure will never block tag editing. All online '
-                'providers can be disabled independently.',
-            phase: 'Design rule',
+            title: context.tr('Offline by default'),
+            body: context.tr(
+              'Network failure will never block tag editing. All online '
+              'providers can be disabled independently.',
+            ),
+            phase: context.tr('Design rule'),
             available: true,
           ),
           const SizedBox(height: 22),
@@ -167,7 +179,7 @@ class _EmptySearch extends StatelessWidget {
             child: FilledButton.tonalIcon(
               onPressed: onInspect,
               icon: const Icon(Icons.file_open_outlined, size: 18),
-              label: const Text('Inspect a file'),
+              label: Text(context.tr('Inspect a file')),
             ),
           ),
         ],
