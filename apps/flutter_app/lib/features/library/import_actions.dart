@@ -1,14 +1,22 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/engine/core_engine.dart';
 import '../../core/platform/file_access.dart';
+import '../../core/platform/mobile_file_bridge.dart';
 import '../../data/library_repository.dart';
 import '../../src/rust/api.dart' as rust;
 import 'probe_details_dialog.dart';
 
 /// Picks audio files, indexes them in the local library, then opens the first
 /// file so the user can inspect the exact metadata that came from disk.
+///
+/// Android SAF and iOS security-scoped handles are copied into app-managed
+/// storage first. This keeps the original file untouched and gives the Rust
+/// engine a real path for verified writes. The UI says explicitly when a
+/// managed copy was imported.
 Future<void> pickAndInspectAudio(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
@@ -20,15 +28,50 @@ Future<void> pickAndInspectAudio(BuildContext context, WidgetRef ref) async {
     final localPaths = files
         .map((file) => file.path)
         .whereType<String>()
-        .toList(growable: false);
+        .toList(growable: true);
+    var managedCopies = 0;
+    final unresolved = files.where((file) => file.path == null).toList();
+    if (unresolved.isNotEmpty) {
+      final bridge = ref.read(mobileFileBridgeProvider);
+      final location = await ref.read(libraryLocationProvider.future);
+      if (!bridge.isSupported) {
+        final uris = unresolved.map((file) => file.uri).join('\n');
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'The picker returned document URIs without filesystem paths:\n'
+              '$uris\n\nManaged mobile imports are available on Android and '
+              'iOS. Desktop builds use real filesystem paths.',
+            ),
+            showCloseIcon: true,
+          ),
+        );
+        return;
+      }
+      if (!context.mounted) return;
+      await Directory(location.importsDir).create(recursive: true);
+      if (!context.mounted) return;
+      final copied = await _runWithSpinner(
+        context,
+        'Importing ${unresolved.length} managed '
+        '${unresolved.length == 1 ? 'copy' : 'copies'}…',
+        () => bridge.copyFiles(
+          uris: unresolved.map((file) => file.uri).toList(),
+          targetDir: location.importsDir,
+        ),
+      );
+      if (copied == null || !context.mounted) return;
+      localPaths.addAll(copied);
+      managedCopies = copied.length;
+    }
+
     if (localPaths.isEmpty) {
-      final uris = files.map((file) => file.uri).join('\n');
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            'The picker returned document URIs without filesystem paths:\n'
-            '$uris\n\nSAF and security-scoped bookmark reading is wired up in '
-            'the platform phase.',
+            managedCopies == 0
+                ? 'No readable audio files were returned by the picker.'
+                : 'The platform could not materialize the selected files.',
           ),
           showCloseIcon: true,
         ),
@@ -52,6 +95,18 @@ Future<void> pickAndInspectAudio(BuildContext context, WidgetRef ref) async {
       builder: (_) => LibraryScanDialog(report: report),
     );
     if (!context.mounted) return;
+    if (managedCopies > 0) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Imported $managedCopies managed '
+            '${managedCopies == 1 ? 'copy' : 'copies'}. The original files '
+            'were not modified.',
+          ),
+          showCloseIcon: true,
+        ),
+      );
+    }
 
     try {
       final probe = await engine.probe(localPaths.first);
@@ -88,22 +143,75 @@ Future<void> pickMusicFolder(BuildContext context, WidgetRef ref) async {
     final directory = await access.pickDirectory();
     if (directory == null || !context.mounted) return;
     if (!directory.isScheme('file')) {
+      final bridge = ref.read(mobileFileBridgeProvider);
+      if (!bridge.isSupported) {
+        await showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Folder access'),
+            content: Text(
+              '$directory\n\n'
+              'This platform returned a document-tree URI. Managed folder '
+              'imports are available on Android and iOS. Desktop builds use a '
+              'real filesystem path.',
+            ),
+            actions: [
+              FilledButton.tonal(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+
+      final location = await ref.read(libraryLocationProvider.future);
+      if (!context.mounted) return;
+      final targetDir =
+          '${location.importsDir}${Platform.pathSeparator}folders'
+          '${Platform.pathSeparator}${DateTime.now().millisecondsSinceEpoch}';
+      await Directory(targetDir).create(recursive: true);
+      if (!context.mounted) return;
+      final copied = await _runWithSpinner(
+        context,
+        'Importing a managed copy of the selected folder…',
+        () => bridge.copyDirectory(uri: directory, targetDir: targetDir),
+      );
+      if (copied == null || !context.mounted) return;
+      if (copied.isEmpty) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('No readable audio files were found in that folder.'),
+            showCloseIcon: true,
+          ),
+        );
+        return;
+      }
+
+      final repository = await ref.read(libraryRepositoryProvider.future);
+      if (!context.mounted) return;
+      final report = await _runWithProgress(
+        context,
+        'Indexing ${copied.length} managed '
+        '${copied.length == 1 ? 'file' : 'files'}…',
+        () => repository.importFiles(copied),
+      );
+      if (report == null || !context.mounted) return;
+      ref.read(libraryRevisionProvider.notifier).bump();
       await showDialog<void>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Folder access'),
+        builder: (_) => LibraryScanDialog(report: report),
+      );
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
           content: Text(
-            '$directory\n\n'
-            'This platform returned a document-tree URI. Persistent SAF / '
-            'security-scoped access is part of the platform phase; on desktop '
-            'the scan uses a real filesystem path.',
+            'Imported ${copied.length} managed '
+            '${copied.length == 1 ? 'copy' : 'copies'} from that folder. The '
+            'original files were not modified.',
           ),
-          actions: [
-            FilledButton.tonal(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('OK'),
-            ),
-          ],
+          showCloseIcon: true,
         ),
       );
       return;
@@ -130,6 +238,26 @@ Future<void> pickMusicFolder(BuildContext context, WidgetRef ref) async {
         showCloseIcon: true,
       ),
     );
+  }
+}
+
+Future<T?> _runWithSpinner<T>(
+  BuildContext context,
+  String message,
+  Future<T> Function() task,
+) async {
+  showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => _ProgressDialog(message: message),
+  );
+  await Future<void>.delayed(const Duration(milliseconds: 120));
+  try {
+    return await task();
+  } finally {
+    if (context.mounted) {
+      Navigator.of(context, rootNavigator: true).maybePop();
+    }
   }
 }
 

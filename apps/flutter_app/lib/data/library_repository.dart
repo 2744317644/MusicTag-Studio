@@ -11,11 +11,15 @@ class LibraryLocation {
     required this.dbPath,
     required this.artworkDir,
     required this.backupDir,
+    this.importsDir = '',
   });
 
   final String dbPath;
   final String artworkDir;
   final String backupDir;
+
+  /// Sandbox folder used for managed copies of SAF / security-scoped files.
+  final String importsDir;
 }
 
 /// Abstraction so widget tests can run without the Rust runtime.
@@ -278,6 +282,7 @@ final libraryLocationProvider = FutureProvider<LibraryLocation>((ref) async {
     artworkDir: '$root${Platform.pathSeparator}artwork',
     backupDir:
         '$root${Platform.pathSeparator}history${Platform.pathSeparator}backups',
+    importsDir: '$root${Platform.pathSeparator}imports',
   );
 });
 

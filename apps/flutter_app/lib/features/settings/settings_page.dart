@@ -373,8 +373,9 @@ class _FileAccessSection extends ConsumerWidget {
       icon: Icons.folder_open_rounded,
       title: 'File access',
       description:
-          'Desktop uses real filesystem paths. Persistent SAF and security-'
-          'scoped roots are wired into the engine in Phase 7.',
+          'Desktop uses real filesystem paths. Android and iOS import a '
+          'managed copy into the app library so the Rust engine always works '
+          'on a verified local file. Original documents are left untouched.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -382,13 +383,13 @@ class _FileAccessSection extends ConsumerWidget {
             ('Windows', 'Native file and folder pickers, drag & drop target.'),
             (
               'Android',
-              'Storage Access Framework through the platform picker; durable '
-                  'URI permissions will be stored with library roots.',
+              'Storage Access Framework picker; selected files and folders are '
+                  'copied into app-managed storage before indexing.',
             ),
             (
               'iOS',
-              'UIDocumentPicker / Files with security-scoped access; bookmarks '
-                  'will be persisted with library roots.',
+              'UIDocumentPicker / Files with security-scoped access; selected '
+                  'items are copied into app-managed storage before indexing.',
             ),
           ])
             Padding(
