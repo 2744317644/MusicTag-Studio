@@ -126,18 +126,20 @@ fn rename_plan_apply_and_undo_move_the_file_and_database_row() {
     assert!(expected.exists());
     let history = rename_history(&fixture.db, 10).expect("history");
     assert_eq!(history.len(), 1);
-    assert_eq!(Path::new(&history[0].new_path), expected);
+    let canonical_expected = std::fs::canonicalize(&expected).expect("canonical target");
+    assert_eq!(Path::new(&history[0].new_path), canonical_expected);
 
     let indexed = songs(&fixture.db, None, "title", false, 10, 0).expect("songs");
     assert_eq!(indexed.items.len(), 1);
-    assert_eq!(Path::new(&indexed.items[0].path), expected);
+    assert_eq!(Path::new(&indexed.items[0].path), canonical_expected);
 
     let undone = undo_rename(&fixture.db, history[0].id).expect("undo");
     assert_eq!(undone.status, "undone");
     assert!(fixture.path.exists());
     assert!(!expected.exists());
     let restored = songs(&fixture.db, None, "title", false, 10, 0).expect("songs after undo");
-    assert_eq!(Path::new(&restored.items[0].path), fixture.path);
+    let canonical_original = std::fs::canonicalize(&fixture.path).expect("canonical source");
+    assert_eq!(Path::new(&restored.items[0].path), canonical_original);
 }
 
 #[test]
