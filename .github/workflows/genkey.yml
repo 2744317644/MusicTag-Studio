@@ -1,0 +1,33 @@
+name: Generate Android keystore
+
+on:
+  workflow_dispatch:
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Create keystore
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.TEMP_KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_PASSWORD"
+          keytool -genkeypair \
+            -keystore musictag-release.jks \
+            -alias musictag \
+            -keyalg RSA \
+            -keysize 4096 \
+            -validity 10000 \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -keypass "$KEYSTORE_PASSWORD" \
+            -dname "CN=MusicTag Studio, OU=Release, O=MusicTag Studio, L=Shanghai, ST=Shanghai, C=CN"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-keystore
+          path: musictag-release.jks
+          if-no-files-found: error
+          retention-days: 1
