@@ -661,7 +661,7 @@ class _AboutSection extends ConsumerWidget {
           Row(
             children: [
               Text(
-                'App 0.1.7',
+                'App 0.1.8',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

@@ -1,6 +1,6 @@
 # MusicTag Studio — Architecture
 
-Last updated: Phase 8 (2026-12-05).
+Last updated: Phase 9 + frosted-glass design (2026-12-05).
 
 Principles: offline first, local first, one shared engine on every platform,
 data safety over write speed.
@@ -8,7 +8,7 @@ data safety over write speed.
 ## Layers
 
 ```text
-Flutter UI (Material 3, Riverpod, go_router)
+Flutter UI (frosted glass over Material widgets, Riverpod, go_router)
         │  typed DTOs / async calls
 flutter_rust_bridge (generated)
         │
@@ -150,3 +150,6 @@ after a round trip. ID3v1-only MP3 files receive a new ID3v2 tag.
 - Phase 9 — folder-first editing workspace modelled on the reference app:
   menu/toolbar, permanent editor, dense table, batch auto-match, lyrics/LRC,
   cover extraction, filename-to-tags, T/S conversion, clear tags. Done.
+- Frosted-glass redesign — gradient backdrop, translucent panels, violet seed;
+  backend blur is opt-in because of the Impeller Windows surface bug. See
+  [design-glass.md](design-glass.md). Done.

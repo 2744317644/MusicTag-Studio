@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../l10n/app_localizations.dart';
+import 'glass.dart';
 import 'locale_controller.dart';
 import 'router.dart';
 import 'theme.dart';
@@ -31,6 +32,8 @@ class MusicTagApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: router ?? appRouter,
+      builder: (context, child) =>
+          GlassBackdrop(child: child ?? const SizedBox.shrink()),
     );
   }
 }

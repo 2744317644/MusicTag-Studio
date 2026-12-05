@@ -12,6 +12,7 @@ import '../features/shared/empty_state.dart';
 import '../l10n/app_localizations.dart';
 import '../src/rust/api.dart' as rust;
 import 'destinations.dart';
+import 'glass.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.state, required this.child});
@@ -49,25 +50,36 @@ class _DesktopShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
-      body: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(width: 252, child: _Sidebar(currentPath: currentPath)),
-          VerticalDivider(
-            width: 1,
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-          ),
-          Expanded(child: child),
-          if (showInspector) ...[
-            VerticalDivider(
-              width: 1,
-              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+      body: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: 252,
+              child: GlassPanel(
+                borderRadius: 26,
+                blur: 30,
+                child: _Sidebar(currentPath: currentPath),
+              ),
             ),
-            const SizedBox(width: 320, child: _InspectorPanel()),
+            const SizedBox(width: 12),
+            Expanded(child: child),
+            if (showInspector) ...[
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 320,
+                child: GlassPanel(
+                  borderRadius: 26,
+                  blur: 30,
+                  padding: const EdgeInsets.all(18),
+                  child: const _InspectorPanel(),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -119,7 +131,7 @@ class _Sidebar extends ConsumerWidget {
     }
 
     return Container(
-      color: theme.colorScheme.surface,
+      color: Colors.transparent,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -467,160 +479,155 @@ class _InspectorPanel extends ConsumerWidget {
     final formats = ref.watch(engineFormatsProvider);
     final song = ref.watch(selectedSongProvider);
 
-    return Container(
-      color: theme.colorScheme.surface,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.tr('Inspector'),
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-                Icon(
-                  Icons.tune_rounded,
-                  size: 18,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            if (song == null) ...[
-              AspectRatio(
-                aspectRatio: 1,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        theme.colorScheme.primaryContainer.withValues(
-                          alpha: 0.5,
-                        ),
-                        theme.colorScheme.tertiaryContainer.withValues(
-                          alpha: 0.35,
-                        ),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: Icon(
-                    Icons.album_rounded,
-                    size: 74,
-                    color: theme.colorScheme.onPrimaryContainer.withValues(
-                      alpha: 0.45,
-                    ),
-                  ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(2, 6, 2, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.tr('Inspector'),
+                  style: theme.textTheme.titleMedium,
                 ),
               ),
-              const SizedBox(height: 18),
-              Text(
-                context.tr('No track selected'),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleSmall,
+              Icon(
+                Icons.tune_rounded,
+                size: 18,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(height: 6),
-              Text(
-                context.tr(
-                  'Select a song in your library to inspect and edit its tags here.',
-                ),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  height: 1.45,
-                ),
-              ),
-            ] else
-              _SelectedTrack(song: song),
-            const SizedBox(height: 24),
-            const Divider(),
-            const SizedBox(height: 18),
-            Text(context.tr('Engine'), style: theme.textTheme.labelLarge),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.4,
-                ),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: info == null
-                              ? theme.colorScheme.error
-                              : const Color(0xFF2FBF71),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          info == null
-                              ? context.tr('Unavailable')
-                              : context.tr('Rust core online'),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          if (song == null) ...[
+            AspectRatio(
+              aspectRatio: 1,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+                      theme.colorScheme.tertiaryContainer.withValues(
+                        alpha: 0.35,
                       ),
                     ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
-                  if (info != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      'v${info.version} · ${info.platform}/${info.architecture}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Icon(
+                  Icons.album_rounded,
+                  size: 74,
+                  color: theme.colorScheme.onPrimaryContainer.withValues(
+                    alpha: 0.45,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              context.tr('No track selected'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              context.tr(
+                'Select a song in your library to inspect and edit its tags here.',
+              ),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                height: 1.45,
+              ),
+            ),
+          ] else
+            _SelectedTrack(song: song),
+          const SizedBox(height: 24),
+          const Divider(),
+          const SizedBox(height: 18),
+          Text(context.tr('Engine'), style: theme.textTheme.labelLarge),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest.withValues(
+                alpha: 0.4,
+              ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: info == null
+                            ? theme.colorScheme.error
+                            : const Color(0xFF2FBF71),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        info == null
+                            ? context.tr('Unavailable')
+                            : context.tr('Rust core online'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
-                ],
-              ),
-            ),
-            if (formats.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              Text(context.tr('Formats'), style: theme.textTheme.labelLarge),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final format in formats)
-                    Chip(
-                      label: Text(format.id.toUpperCase()),
-                      labelStyle: theme.textTheme.labelSmall,
-                      padding: EdgeInsets.zero,
-                      visualDensity: VisualDensity.compact,
+                ),
+                if (info != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'v${info.version} · ${info.platform}/${info.architecture}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
+                  ),
                 ],
-              ),
-            ],
+              ],
+            ),
+          ),
+          if (formats.isNotEmpty) ...[
             const SizedBox(height: 20),
-            const Divider(),
-            const SizedBox(height: 16),
-            EmptyState(
-              compact: true,
-              icon: Icons.verified_user_outlined,
-              title: context.tr('Safe writes'),
-              message: context.tr(
-                'Replacements are verified byte-for-byte and keep a rollback copy.',
-              ),
+            Text(context.tr('Formats'), style: theme.textTheme.labelLarge),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final format in formats)
+                  Chip(
+                    label: Text(format.id.toUpperCase()),
+                    labelStyle: theme.textTheme.labelSmall,
+                    padding: EdgeInsets.zero,
+                    visualDensity: VisualDensity.compact,
+                  ),
+              ],
             ),
           ],
-        ),
+          const SizedBox(height: 20),
+          const Divider(),
+          const SizedBox(height: 16),
+          EmptyState(
+            compact: true,
+            icon: Icons.verified_user_outlined,
+            title: context.tr('Safe writes'),
+            message: context.tr(
+              'Replacements are verified byte-for-byte and keep a rollback copy.',
+            ),
+          ),
+        ],
       ),
     );
   }

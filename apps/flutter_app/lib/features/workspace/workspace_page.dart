@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/glass.dart';
 import '../../app/locale_controller.dart';
 import '../../core/platform/file_access.dart';
 import '../../core/platform/mobile_file_bridge.dart';
@@ -364,45 +365,62 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
         : ref.watch(songsProvider(query));
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.surfaceContainerLowest,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
-        child: Column(
-          children: [
-            _buildMenuBar(theme),
-            _buildToolbar(theme, page),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final wide = constraints.maxWidth >= 980;
-                  final table = _buildTable(theme, page);
-                  if (!wide) return table;
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        width: 396,
-                        child: _selectedId == null
-                            ? _buildEmptyEditor(theme)
-                            : TagEditorPage(
-                                key: ValueKey('$_selectedId-$revision'),
-                                fileId: _selectedId!,
-                                embedded: true,
-                              ),
-                      ),
-                      VerticalDivider(
-                        width: 1,
-                        color: theme.colorScheme.outlineVariant.withValues(
-                          alpha: 0.5,
-                        ),
-                      ),
-                      Expanded(child: table),
-                    ],
-                  );
-                },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          child: Column(
+            children: [
+              GlassPanel(
+                borderRadius: 20,
+                blur: 22,
+                padding: EdgeInsets.zero,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [_buildMenuBar(theme), _buildToolbar(theme, page)],
+                ),
               ),
-            ),
-            _buildStatusBar(theme, page),
-          ],
+              const SizedBox(height: 10),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final wide = constraints.maxWidth >= 980;
+                    final table = GlassPanel(
+                      borderRadius: 22,
+                      blur: 24,
+                      padding: EdgeInsets.zero,
+                      child: _buildTable(theme, page),
+                    );
+                    if (!wide) return table;
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
+                          width: 396,
+                          child: GlassPanel(
+                            borderRadius: 22,
+                            blur: 24,
+                            padding: EdgeInsets.zero,
+                            child: _selectedId == null
+                                ? _buildEmptyEditor(theme)
+                                : TagEditorPage(
+                                    key: ValueKey('$_selectedId-$revision'),
+                                    fileId: _selectedId!,
+                                    embedded: true,
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(child: table),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildStatusBar(theme, page),
+            ],
+          ),
         ),
       ),
     );
@@ -411,14 +429,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
   Widget _buildMenuBar(ThemeData theme) {
     return Container(
       height: 40,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border(
-          bottom: BorderSide(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-          ),
-        ),
-      ),
+      decoration: const BoxDecoration(color: Colors.transparent),
       child: Row(
         children: [
           const SizedBox(width: 8),
@@ -427,8 +438,8 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
           Expanded(
             child: MenuBar(
               style: MenuStyle(
-                backgroundColor: WidgetStatePropertyAll(
-                  theme.colorScheme.surface,
+                backgroundColor: const WidgetStatePropertyAll(
+                  Colors.transparent,
                 ),
                 elevation: const WidgetStatePropertyAll(0),
                 padding: const WidgetStatePropertyAll(EdgeInsets.zero),
@@ -616,7 +627,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
                       onPressed: () => showAboutDialog(
                         context: context,
                         applicationName: 'MusicTag Studio',
-                        applicationVersion: '0.1.7',
+                        applicationVersion: '0.1.8',
                         applicationLegalese: 'MIT · local-first music tags',
                       ),
                       child: Text(context.tr('About')),
@@ -655,14 +666,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
     return Container(
       height: 48,
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border(
-          bottom: BorderSide(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
-          ),
-        ),
-      ),
+      decoration: const BoxDecoration(color: Colors.transparent),
       child: Row(
         children: [
           IconButton(
@@ -869,7 +873,9 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
     return Container(
       height: 38,
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHigh,
+        color: theme.brightness == Brightness.dark
+            ? Colors.white.withValues(alpha: 0.06)
+            : Colors.white.withValues(alpha: 0.45),
         border: Border(
           bottom: BorderSide(
             color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
@@ -1057,14 +1063,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
     return Container(
       height: 42,
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border(
-          top: BorderSide(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-          ),
-        ),
-      ),
+      decoration: const BoxDecoration(color: Colors.transparent),
       child: Row(
         children: [
           Icon(
@@ -1097,36 +1096,40 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
       0,
       (sum, song) => sum + (song.durationMs?.toInt() ?? 0),
     );
-    return Container(
-      height: 26,
+    return GlassPanel(
+      borderRadius: 14,
+      blur: 16,
+      shadow: false,
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      color: theme.colorScheme.surfaceContainerHigh,
-      child: Row(
-        children: [
-          Text(
-            context.trArgs('{count} selected', {'count': selected.length}),
-            style: theme.textTheme.labelSmall,
-          ),
-          const SizedBox(width: 16),
-          Text(
-            formatDuration(BigInt.from(duration)),
-            style: theme.textTheme.labelSmall,
-          ),
-          const Spacer(),
-          Text(
-            context.trArgs('{count} tracks', {
-              'count': page.asData?.value.total ?? 0,
-            }),
-            style: theme.textTheme.labelSmall,
-          ),
-        ],
+      child: SizedBox(
+        height: 28,
+        child: Row(
+          children: [
+            Text(
+              context.trArgs('{count} selected', {'count': selected.length}),
+              style: theme.textTheme.labelSmall,
+            ),
+            const SizedBox(width: 16),
+            Text(
+              formatDuration(BigInt.from(duration)),
+              style: theme.textTheme.labelSmall,
+            ),
+            const Spacer(),
+            Text(
+              context.trArgs('{count} tracks', {
+                'count': page.asData?.value.total ?? 0,
+              }),
+              style: theme.textTheme.labelSmall,
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildEmptyEditor(ThemeData theme) {
     return ColoredBox(
-      color: theme.colorScheme.surface,
+      color: Colors.transparent,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
