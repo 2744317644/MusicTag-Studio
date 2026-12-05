@@ -76,6 +76,19 @@ flutter build windows --release
   `archive.org`，本机到该域名持续超时；解析、缓存与字节校验由单元测试覆盖，应用会显示
   可读错误并保持离线可用。
 
+## 发布 v0.1.1
+
+- 标签：`v0.1.1`，提交 `f208bdf`。
+- GitHub Actions 运行 `47478076375`：Windows、Android、iOS 与 Release 全部成功。
+- Release：https://github.com/2744317644/MusicTag-Studio/releases/tag/v0.1.1
+- 资源 SHA-256：
+  - `MusicTagStudio-0.1.1-windows-x64.zip`：`9e49a9b062242b3c3d985b6a6d7429999e8b92b5e553ab76522754ff5516cf30`
+  - `MusicTagStudio-0.1.1-android.apk`：`40e945d53b0f52d688fcddd204b07afb51d0a7ec90c8e1d6566f5fc86ff4d3b9`
+  - `MusicTagStudio-0.1.1-ios-unsigned.ipa`：`d0e9ac298303e15057f299307628a53952a0de5330c241f96dfe5e3b7d2e15c3`
+- Android APK 由固定发布密钥签名，CI 校验证书 SHA-256 为
+  `96f2045921399aee667167fa611c13c0ed8050a41fb2d3e74aad0c7010f47a5c`；iOS 包为
+  `Payload/Runner.app` 结构，根目录不含 `_CodeSignature`，即未签名 IPA。
+
 ## 未完成内容
 
 - 未做 Android/iOS 真机上的在线搜索与封面显示验证（本机无 Android SDK / macOS）。
