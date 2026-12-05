@@ -86,6 +86,13 @@ Migrations are applied by `PRAGMA user_version` in `library/db.rs`.
   search, settings, diagnostics.
 - Desktop shell: 252 px sidebar + content + inspector at ≥1240 px.
 - Mobile shell: bottom navigation.
+- `lib/features/workspace/` — folder-first desktop workspace: menu bar,
+  toolbar, embedded `TagEditorPage`, dense sortable table, filter/status bars,
+  batch menu (auto-match, lyrics/LRC, covers, filename-to-tags, T/S, clear).
+- `lib/data/local_tools.dart` — local batch lyric/cover/filename/T-S tools with
+  verified backups; `chinese_variants.dart` is the MIT-safe character map.
+- `lib/features/workspace/auto_match_dialog.dart` — opt-in MusicBrainz
+  matching with explicit preview/apply; never auto-writes.
 
 ## Safety rules
 
@@ -140,3 +147,6 @@ after a round trip. ID3v1-only MP3 files receive a new ID3v2 tag.
 - Phase 8 — integrity/performance coverage, release verification, portable
   packaging and release documentation. Done (installer binary deferred;
   portable zip is the supported Windows distribution).
+- Phase 9 — folder-first editing workspace modelled on the reference app:
+  menu/toolbar, permanent editor, dense table, batch auto-match, lyrics/LRC,
+  cover extraction, filename-to-tags, T/S conversion, clear tags. Done.

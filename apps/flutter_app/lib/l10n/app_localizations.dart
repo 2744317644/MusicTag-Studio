@@ -328,6 +328,54 @@ class AppLocalizations {
     'Looking for covers on Cover Art Archive...': '正在 Cover Art Archive 查找封面…',
     'Cover': '封面',
     'No cover': '无封面',
+    'Batch tools': '批量工具',
+    'Filename': '文件名',
+    'Chinese': '中文',
+    'Export embedded lyrics as .lrc files, or import .lrc files with the same base name as each song.':
+        '将内嵌歌词导出为 .lrc，或导入与歌曲同名的 .lrc 文件。',
+    'Export lyrics': '导出歌词',
+    'Import LRC folder': '导入 LRC 文件夹',
+    'Extract the first embedded picture of each song. Files are named after artist and album, and never overwrite an existing file.':
+        '提取每首歌的第一张内嵌图片，按艺术家和专辑命名，不会覆盖已有文件。',
+    'Extract covers': '提取封面',
+    'Write tags from the file name. Supported tokens: %artist%, %title%, %album%, %albumartist%, %track%, %year%, %genre%.': '从文件名写入标签。支持 %artist%、%title%、%album%、%albumartist%、%track%、%year%、%genre%。',
+    'Filename template': '文件名模板',
+    '{name} does not match this template.': '{name} 与模板不匹配。',
+    'Preview: {fields}': '预览：{fields}',
+    'Write filename to tags': '文件名写入标签',
+    'Convert common Chinese characters in title, artist, album, album artist, genre, composer and comment. This is character-level conversion, not regional word localisation.':
+        '转换标题、艺术家、专辑、专辑艺术家、流派、作曲家和注释中的常用繁简体字符。这是字符级转换，不是地区用词本地化。',
+    'Simplified': '简体',
+    'Traditional': '繁体',
+    'Convert to Simplified': '转换为简体',
+    'Convert to Traditional': '转换为繁体',
+    '{succeeded} succeeded · {failed} failed':
+        '成功 {succeeded} 首 · 失败 {failed} 首',
+    'This platform returned a document URI without a filesystem path. Use a desktop folder for local batch files.':
+        '此平台返回了没有文件系统路径的文档 URI。本地批量文件请使用桌面文件夹。',
+    'Lyrics & LRC': '歌词与 LRC',
+    'Filename to tags': '文件名写入标签',
+    'Traditional / Simplified': '繁简转换',
+    'Auto-match tags': '自动匹配标签',
+    'MusicBrainz is disabled. Enable it in Settings → Online metadata before auto-matching.':
+        'MusicBrainz 未启用。请先在“设置 → 在线元数据”中开启。',
+    'Searching MusicBrainz... {done}/{total}':
+        '正在搜索 MusicBrainz… {done}/{total}',
+    'Review the matches. {matched} of {total} tracks have a candidate.':
+        '请检查匹配结果。{total} 首中有 {matched} 首找到候选。',
+    'No candidate': '无候选',
+    'Choose match': '选择匹配',
+    'Apply {count}': '应用 {count} 首',
+    '{written} track(s) updated, {failed} failed.':
+        '已更新 {written} 首，失败 {failed} 首。',
+    'Clear tags?': '清除标签？',
+    'All writable tags will be removed from {count} file(s). A verified backup is created before each write.':
+        '将清除 {count} 个文件的所有可写标签。每次写入前都会创建校验备份。',
+    'Clear tags': '清除标签',
+    'Clear tags...': '清除标签…',
+    'Cleared tags: {succeeded} succeeded, {failed} failed.':
+        '清除完成：成功 {succeeded} 首，失败 {failed} 首。',
+    'Could not clear tags: {error}': '无法清除标签：{error}',
   };
 }
 

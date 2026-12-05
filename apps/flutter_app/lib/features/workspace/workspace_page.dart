@@ -15,6 +15,8 @@ import '../library/cover_actions.dart';
 import '../library/normalize_dialog.dart';
 import '../library/rename_dialog.dart';
 import '../tag_editor/tag_editor_page.dart';
+import 'auto_match_dialog.dart';
+import 'local_tools_dialog.dart';
 
 /// Folder-first desktop workspace modelled on Music Tag 1.0.9, with the
 /// existing Material 3 visual language and verified Rust write pipeline.
@@ -207,6 +209,12 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
         .toList();
   }
 
+  List<rust.SongRow> _menuSelection() {
+    return _selectedSongs(
+      ref.read(songsProvider(_currentQuery())).value?.items ?? const [],
+    );
+  }
+
   Future<void> _runBatchAction(String action, List<rust.SongRow> songs) async {
     if (songs.isEmpty) return;
     switch (action) {
@@ -216,8 +224,114 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
         await showNormalizeDialog(context, songs: songs);
       case 'cover':
         await applyFrontCover(context, ref, songs);
+      case 'automatch':
+        await showAutoMatchDialog(context, songs: songs);
+      case 'clear':
+        await _clearTags(songs);
+      case 'lyrics':
+        await showLocalToolsDialog(context, songs: songs, initialTab: 0);
+      case 'extract':
+        await showLocalToolsDialog(context, songs: songs, initialTab: 1);
+      case 'filename':
+        await showLocalToolsDialog(context, songs: songs, initialTab: 2);
+      case 'chinese':
+        await showLocalToolsDialog(context, songs: songs, initialTab: 3);
       case 'batch':
         context.go('/batch');
+    }
+  }
+
+  Future<void> _clearTags(List<rust.SongRow> songs) async {
+    if (songs.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.tr('Clear tags?')),
+        content: Text(
+          context.trArgs(
+            'All writable tags will be removed from {count} file(s). A verified backup is created before each write.',
+            <String, Object>{'count': songs.length},
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(context.tr('Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(context.tr('Clear tags')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      final location = await ref.read(libraryLocationProvider.future);
+      final repository = await ref.read(libraryRepositoryProvider.future);
+      const fields = <String>[
+        'title',
+        'artist',
+        'album',
+        'album_artist',
+        'genre',
+        'composer',
+        'conductor',
+        'publisher',
+        'copyright',
+        'encoder',
+        'grouping',
+        'isrc',
+        'comment',
+        'lyrics',
+        'bpm',
+        'year',
+        'track_number',
+        'track_total',
+        'disc_number',
+        'disc_total',
+        'compilation',
+        'rating',
+      ];
+      final report = await repository.batchEdit(
+        rust.BatchEditRequest(
+          paths: songs.map((song) => song.path).toList(),
+          updates: <rust.TagFieldValue>[
+            for (final field in fields)
+              rust.TagFieldValue(field: field, values: const <String>[]),
+          ],
+          artwork: const <rust.ArtworkEdit>[],
+          createBackup: true,
+          backupDir: location.backupDir,
+          dryRun: false,
+        ),
+      );
+      if (!mounted) return;
+      ref.read(libraryRevisionProvider.notifier).bump();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.trArgs(
+              'Cleared tags: {succeeded} succeeded, {failed} failed.',
+              <String, Object>{
+                'succeeded': report.succeeded,
+                'failed': report.failed,
+              },
+            ),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.trArgs('Could not clear tags: {error}', <String, Object>{
+              'error': '$error',
+            }),
+          ),
+        ),
+      );
     }
   }
 
@@ -338,6 +452,16 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
                           ref.read(libraryRevisionProvider.notifier).bump(),
                       child: Text(context.tr('Refresh')),
                     ),
+                    const Divider(height: 1),
+                    MenuItemButton(
+                      leadingIcon: const Icon(
+                        Icons.backspace_outlined,
+                        size: 18,
+                      ),
+                      onPressed: () =>
+                          _runBatchAction('clear', _menuSelection()),
+                      child: Text(context.tr('Clear tags...')),
+                    ),
                   ],
                   child: Text(context.tr('File')),
                 ),
@@ -380,16 +504,17 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
                 SubmenuButton(
                   menuChildren: [
                     MenuItemButton(
-                      onPressed: () => _runBatchAction(
-                        'cover',
-                        _selectedSongs(
-                          ref
-                                  .read(songsProvider(_currentQuery()))
-                                  .value
-                                  ?.items ??
-                              const [],
-                        ),
+                      leadingIcon: const Icon(
+                        Icons.auto_fix_high_rounded,
+                        size: 18,
                       ),
+                      onPressed: () =>
+                          _runBatchAction('automatch', _menuSelection()),
+                      child: Text(context.tr('Auto-match tags')),
+                    ),
+                    MenuItemButton(
+                      onPressed: () =>
+                          _runBatchAction('cover', _menuSelection()),
                       child: Text(context.tr('Set front cover')),
                     ),
                     MenuItemButton(
@@ -417,6 +542,37 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
                         ),
                       ),
                       child: Text(context.tr('Normalize text')),
+                    ),
+                    const Divider(height: 1),
+                    MenuItemButton(
+                      leadingIcon: const Icon(Icons.lyrics_outlined, size: 18),
+                      onPressed: () =>
+                          _runBatchAction('lyrics', _menuSelection()),
+                      child: Text(context.tr('Lyrics & LRC')),
+                    ),
+                    MenuItemButton(
+                      leadingIcon: const Icon(Icons.save_alt_rounded, size: 18),
+                      onPressed: () =>
+                          _runBatchAction('extract', _menuSelection()),
+                      child: Text(context.tr('Extract covers')),
+                    ),
+                    MenuItemButton(
+                      leadingIcon: const Icon(
+                        Icons.drive_file_rename_outline,
+                        size: 18,
+                      ),
+                      onPressed: () =>
+                          _runBatchAction('filename', _menuSelection()),
+                      child: Text(context.tr('Filename to tags')),
+                    ),
+                    MenuItemButton(
+                      leadingIcon: const Icon(
+                        Icons.translate_rounded,
+                        size: 18,
+                      ),
+                      onPressed: () =>
+                          _runBatchAction('chinese', _menuSelection()),
+                      child: Text(context.tr('Traditional / Simplified')),
                     ),
                   ],
                   child: Text(context.tr('Batch')),
@@ -459,7 +615,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
                       onPressed: () => showAboutDialog(
                         context: context,
                         applicationName: 'MusicTag Studio',
-                        applicationVersion: '0.1.6',
+                        applicationVersion: '0.1.7',
                         applicationLegalese: 'MIT · local-first music tags',
                       ),
                       child: Text(context.tr('About')),

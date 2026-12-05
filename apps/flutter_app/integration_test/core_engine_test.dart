@@ -3,6 +3,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:music_tag_studio/core/engine/core_engine.dart';
+import 'package:music_tag_studio/data/library_repository.dart';
+import 'package:music_tag_studio/data/local_tools.dart';
 import 'package:music_tag_studio/src/rust/api.dart' as rust;
 import 'package:music_tag_studio/src/rust/frb_generated.dart';
 
@@ -482,7 +485,9 @@ void main() {
 
   test('normalizes whitespace through FFI with a verified backup', () async {
     final directory = await Directory.systemTemp.createTemp('musictag_norm');
-    final file = File('${directory.path}${Platform.pathSeparator}normalize.mp3');
+    final file = File(
+      '${directory.path}${Platform.pathSeparator}normalize.mp3',
+    );
     await File('${sampleDirectory().path}${Platform.pathSeparator}silence.mp3')
         .copy(file.path);
     final backupDir = '${directory.path}${Platform.pathSeparator}backups';
@@ -537,6 +542,177 @@ void main() {
     expect(applied.failed, 0);
     final probe = await rust.probeAudioFile(path: file.path);
     expect(probe.title, 'Moonlit Garden');
+  });
+
+  test('local batch tools export LRC and extract a real cover', () async {
+    final directory = await Directory.systemTemp.createTemp('musictag_local_');
+    addTearDown(() => directory.delete(recursive: true));
+
+    final source = File('${sampleDirectory().path}/silence.mp3');
+    final audio = File('${directory.path}/Radiohead - Creep.mp3');
+    await source.copy(audio.path);
+    final cover = await File('${sampleDirectory().path}/cover.png')
+        .readAsBytes();
+
+    const engine = RustCoreEngine();
+    final edited = await engine.saveTagEdit(
+      rust.TagEditRequest(
+        path: audio.path,
+        updates: <rust.TagFieldValue>[
+          rust.TagFieldValue(field: 'title', values: <String>['Creep']),
+          rust.TagFieldValue(field: 'artist', values: <String>['Radiohead']),
+          rust.TagFieldValue(field: 'album', values: <String>['Pablo Honey']),
+          rust.TagFieldValue(
+            field: 'lyrics',
+            values: <String>[
+              'When you were here before\nCouldn\'t look you in the eye',
+            ],
+          ),
+        ],
+        artwork: <rust.ArtworkEdit>[
+          rust.ArtworkEdit(
+            op: 'add',
+            index: 0,
+            pictureType: 'CoverFront',
+            mimeType: 'image/png',
+            description: 'front',
+            data: cover,
+          ),
+        ],
+        createBackup: true,
+        backupDir: directory.path,
+      ),
+    );
+    expect(edited.verified, isTrue);
+
+    final tools = LocalBatchTools(
+      engine: engine,
+      repository: RustLibraryRepository(
+        LibraryLocation(
+          dbPath: '${directory.path}/library.sqlite3',
+          artworkDir: '${directory.path}/artwork',
+          backupDir: directory.path,
+        ),
+      ),
+      backupDir: directory.path,
+    );
+    final song = rust.SongRow(
+      id: 1,
+      path: audio.path,
+      fileName: 'Radiohead - Creep.mp3',
+      formatId: 'mp3',
+      title: 'Creep',
+      artist: 'Radiohead',
+      album: 'Pablo Honey',
+      albumArtist: null,
+      genre: null,
+      year: null,
+      trackNumber: null,
+      durationMs: null,
+      bitrateKbps: null,
+      sampleRateHz: null,
+      artworkPath: null,
+      isFavorite: false,
+      addedAt: BigInt.zero,
+      updatedAt: BigInt.zero,
+    );
+
+    final lyrics = await tools.exportLyrics(<rust.SongRow>[
+      song,
+    ], directory.path);
+    expect(lyrics.succeeded, 1);
+    final lrc = File('${directory.path}/Radiohead - Creep.lrc');
+    expect(lrc.existsSync(), isTrue);
+    expect(await lrc.readAsString(), contains('When you were here before'));
+
+    final covers = await tools.extractCovers(<rust.SongRow>[
+      song,
+    ], directory.path);
+    expect(covers.succeeded, 1);
+    final extracted = File(
+      '${directory.path}/Radiohead - Pablo Honey - cover.png',
+    );
+    expect(extracted.existsSync(), isTrue);
+    expect(await extracted.length(), cover.length);
+
+    final renamed = File('${directory.path}/Radiohead - Creep (1993).mp3');
+    await audio.copy(renamed.path);
+    final fromName = await tools.filenameToTags(<rust.SongRow>[
+      rust.SongRow(
+        id: 2,
+        path: renamed.path,
+        fileName: renamed.uri.pathSegments.last,
+        formatId: 'mp3',
+        title: null,
+        artist: null,
+        album: null,
+        albumArtist: null,
+        genre: null,
+        year: null,
+        trackNumber: null,
+        durationMs: null,
+        bitrateKbps: null,
+        sampleRateHz: null,
+        artworkPath: null,
+        isFavorite: false,
+        addedAt: BigInt.zero,
+        updatedAt: BigInt.zero,
+      ),
+    ], '%artist% - %title% (%year%)');
+    expect(fromName.succeeded, 1);
+    final probe = await engine.probe(renamed.path);
+    expect(probe.title, 'Creep');
+    expect(probe.artist, 'Radiohead');
+    expect(probe.year, 1993);
+  });
+
+  test('clears tag fields through a verified batch edit', () async {
+    final directory = await Directory.systemTemp.createTemp('musictag_clear_');
+    addTearDown(() => directory.delete(recursive: true));
+    final audio = File('${directory.path}/clear-me.mp3');
+    await File('${sampleDirectory().path}/silence.mp3').copy(audio.path);
+
+    const engine = RustCoreEngine();
+    await engine.saveTagEdit(
+      rust.TagEditRequest(
+        path: audio.path,
+        updates: <rust.TagFieldValue>[
+          rust.TagFieldValue(field: 'title', values: <String>['To be cleared']),
+          rust.TagFieldValue(field: 'artist', values: <String>['Temporary']),
+          rust.TagFieldValue(field: 'album', values: <String>['Scratch']),
+        ],
+        artwork: const <rust.ArtworkEdit>[],
+        createBackup: false,
+      ),
+    );
+
+    final repository = RustLibraryRepository(
+      LibraryLocation(
+        dbPath: '${directory.path}/library.sqlite3',
+        artworkDir: '${directory.path}/artwork',
+        backupDir: directory.path,
+      ),
+    );
+    final report = await repository.batchEdit(
+      rust.BatchEditRequest(
+        paths: <String>[audio.path],
+        updates: const <rust.TagFieldValue>[
+          rust.TagFieldValue(field: 'title', values: <String>[]),
+          rust.TagFieldValue(field: 'artist', values: <String>[]),
+          rust.TagFieldValue(field: 'album', values: <String>[]),
+        ],
+        artwork: const <rust.ArtworkEdit>[],
+        createBackup: true,
+        backupDir: directory.path,
+        dryRun: false,
+      ),
+    );
+    expect(report.succeeded, 1);
+    expect(report.failed, 0);
+    final probe = await engine.probe(audio.path);
+    expect(probe.title, isNull);
+    expect(probe.artist, isNull);
+    expect(probe.album, isNull);
   });
 
   test('runs the real transactional storage self-test', () {
