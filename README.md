@@ -174,7 +174,7 @@ cd apps/flutter_app
 flutter pub get
 flutter build windows --release
 cd ../..
-pwsh -File scripts/package_windows.ps1 -Version 0.1.8
+pwsh -File scripts/package_windows.ps1 -Version 0.1.9
 ```
 
 The bundle is written to `dist/MusicTagStudio-<version>-windows-x64.zip`.

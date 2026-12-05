@@ -33,13 +33,13 @@ void main() {
             (ref) async => FakeLibraryRepository(),
           ),
           fileAccessProvider.overrideWithValue(
-            FakePlatformFileAccess(
-              pickedDirectory: Uri.file(r'C:\Music'),
-            ),
+            FakePlatformFileAccess(pickedDirectory: Uri.file(r'C:\Music')),
           ),
           engineInitErrorProvider.overrideWithValue(null),
         ],
-        child: MusicTagApp(router: createAppRouter(initialLocation: '/workspace')),
+        child: MusicTagApp(
+          router: createAppRouter(initialLocation: '/workspace'),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -57,5 +57,43 @@ void main() {
     expect(find.byType(TagEditorPage), findsOneWidget);
     expect(find.text('编辑标签'), findsOneWidget);
     expect(find.text('保存'), findsOneWidget);
+  });
+
+  testWidgets('view menu switches to the dark glass theme', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({'app.locale': 'en'});
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          coreEngineProvider.overrideWithValue(FakeCoreEngine()),
+          libraryRepositoryProvider.overrideWith(
+            (ref) async => FakeLibraryRepository(),
+          ),
+          fileAccessProvider.overrideWithValue(FakePlatformFileAccess()),
+          engineInitErrorProvider.overrideWithValue(null),
+        ],
+        child: MusicTagApp(
+          router: createAppRouter(initialLocation: '/workspace'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('View'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Toggle theme'));
+    await tester.pumpAndSettle();
+
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.themeMode, ThemeMode.dark);
+
+    final dialogTheme = Theme.of(tester.element(find.byType(Scaffold).first))
+        .dialogTheme;
+    expect(dialogTheme.backgroundColor!.a, lessThan(0.95));
+    expect(dialogTheme.elevation, greaterThan(0));
   });
 }

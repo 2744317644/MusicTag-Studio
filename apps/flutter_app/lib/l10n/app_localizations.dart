@@ -78,6 +78,7 @@ class AppLocalizations {
     'File': '文件',
     'Edit': '编辑',
     'View': '视图',
+    'Toggle theme': '切换主题',
     'Help': '帮助',
     'Open folder...': '打开文件夹…',
     'Import files...': '导入文件…',

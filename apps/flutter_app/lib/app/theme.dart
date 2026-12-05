@@ -206,16 +206,19 @@ abstract final class AppTheme {
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: isDark
-            ? const Color(0xF2141928)
-            : const Color(0xF7FFFFFF),
+            ? const Color(0xFF141928).withValues(alpha: 0.90)
+            : Colors.white.withValues(alpha: 0.84),
         surfaceTintColor: Colors.transparent,
-        elevation: 0,
+        elevation: 28,
+        shadowColor: isDark
+            ? Colors.black.withValues(alpha: 0.55)
+            : const Color(0x553B1E78),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(26),
           side: BorderSide(
             color: isDark
-                ? Colors.white.withValues(alpha: 0.12)
-                : Colors.white.withValues(alpha: 0.8),
+                ? Colors.white.withValues(alpha: 0.14)
+                : Colors.white.withValues(alpha: 0.85),
           ),
         ),
       ),

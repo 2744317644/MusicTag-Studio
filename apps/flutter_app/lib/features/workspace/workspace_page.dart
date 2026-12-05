@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/glass.dart';
 import '../../app/locale_controller.dart';
+import '../../app/theme_mode.dart';
 import '../../core/platform/file_access.dart';
 import '../../core/platform/mobile_file_bridge.dart';
 import '../../core/utils/formatters.dart';
@@ -19,8 +20,8 @@ import '../tag_editor/tag_editor_page.dart';
 import 'auto_match_dialog.dart';
 import 'local_tools_dialog.dart';
 
-/// Folder-first desktop workspace modelled on Music Tag 1.0.9, with the
-/// existing Material 3 visual language and verified Rust write pipeline.
+/// Folder-first desktop workspace modelled on Music Tag 1.0.9, with a
+/// frosted-glass visual language and the verified Rust write pipeline.
 class WorkspacePage extends ConsumerStatefulWidget {
   const WorkspacePage({super.key});
 
@@ -510,6 +511,23 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
                         }),
                         child: Text(context.tr(column.label)),
                       ),
+                    const Divider(height: 1),
+                    MenuItemButton(
+                      leadingIcon: Icon(
+                        Theme.of(context).brightness == Brightness.dark
+                            ? Icons.light_mode_outlined
+                            : Icons.dark_mode_outlined,
+                        size: 18,
+                      ),
+                      onPressed: () {
+                        final dark =
+                            Theme.of(context).brightness == Brightness.dark;
+                        ref
+                            .read(themeModeProvider.notifier)
+                            .select(dark ? ThemeMode.light : ThemeMode.dark);
+                      },
+                      child: Text(context.tr('Toggle theme')),
+                    ),
                   ],
                   child: Text(context.tr('View')),
                 ),
@@ -627,7 +645,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
                       onPressed: () => showAboutDialog(
                         context: context,
                         applicationName: 'MusicTag Studio',
-                        applicationVersion: '0.1.8',
+                        applicationVersion: '0.1.9',
                         applicationLegalese: 'MIT · local-first music tags',
                       ),
                       child: Text(context.tr('About')),
