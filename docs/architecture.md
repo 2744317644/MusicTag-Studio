@@ -158,9 +158,9 @@ Provider Adapter：`MetadataProvider` 接口 + MusicBrainz / Cover Art Archive �
 | Phase | 内容 | 验收 |
 | --- | --- | --- |
 | 1 ✅ | 工程、FFI、主题、导航、文件选择、读取/事务验证 | Windows 构建 + 真实集成测试 |
-| 2 ✅ | MP3/FLAC/M4A 标签写入、封面读写、格式矩阵测试 | 24 Rust + 6 Windows FFI 测试，真实文件改后重读一致 |
+| 2 ✅ | MP3/FLAC/M4A 标签写入、封面读写、格式矩阵测试（后扩展至 7 种） | 29 Rust（13 写入）+ 8 Windows FFI 测试，真实文件改后重读一致 |
 | 3 ✅ | 导入、扫描、SQLite 索引、聚合、搜索 | 27 Rust + 7 Windows FFI 测试；真实样本建库并检索 |
-| 4 ✅ | 单曲/批量编辑、封面、dry-run 预览、历史回滚 | 28 Rust（12 写入）+ 8 Windows FFI + 16 Widget；真实编辑/回滚 |
+| 4 ✅ | 单曲/批量编辑、封面、dry-run 预览、历史回滚 | 29 Rust（13 写入）+ 8 Windows FFI + 16 Widget；真实编辑/回滚 |
 | 5 | MusicBrainz / Cover Art Archive、匹配、缓存 | 断网不影响核心 |
 | 6 | 文件名↔标签、批量重命名、规范化 | 预览 + 冲突策略 |
 | 7 | 三端文件访问、权限失效、后台恢复、长任务 | 三端实机验证 |
@@ -169,6 +169,6 @@ Provider Adapter：`MetadataProvider` 接口 + MusicBrainz / Cover Art Archive �
 ## 10. 已知风险
 
 - Android SAF 与 iOS Security-Scoped 路径不能直接交给 Rust，需要平台通道传递文件描述符或临时物化副本；Phase 3 的扫描入口目前只接受真实文件系统路径，SAF URI 会明确提示，必须在 Phase 7 完成授权与读取层。
-- Lofty 对个别格式的标签标准存在只读边界；Phase 2 已用真实样本建立 MP3/FLAC/M4A 写入矩阵，其余格式仍需补齐。
+- Lofty 对个别格式的标签标准存在只读边界；当前已用真实样本建立 MP3/FLAC/M4A/OGG/OPUS/WAV/AAC 七种写入矩阵，APE 只读。
 - 大文件/大封面跨 FFI 传输需分块或文件句柄方案，当前只传元数据。
 - Windows 构建依赖 cargokit 的绝对 manifest 路径修正（见 `windows/CMakeLists.txt`），升级插件时需回归。
