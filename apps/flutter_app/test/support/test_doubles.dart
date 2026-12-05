@@ -76,13 +76,18 @@ class FakeCoreEngine implements CoreEngine {
 }
 
 class FakePlatformFileAccess implements PlatformFileAccess {
+  FakePlatformFileAccess({this.pickedFiles = const [], this.pickedDirectory});
+
+  final List<PickedAudioFile> pickedFiles;
+  final Uri? pickedDirectory;
+
   @override
   Future<List<PickedAudioFile>> pickAudioFiles(List<String> extensions) async {
-    return const [];
+    return pickedFiles;
   }
 
   @override
-  Future<Uri?> pickDirectory() async => null;
+  Future<Uri?> pickDirectory() async => pickedDirectory;
 }
 
 final fakeSong = rust.SongRow(

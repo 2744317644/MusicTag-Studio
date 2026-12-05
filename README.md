@@ -1,4 +1,4 @@
-# MusicTag Studio
+﻿# MusicTag Studio
 
 [![Build](https://github.com/2744317644/MusicTag-Studio/actions/workflows/build.yml/badge.svg)](https://github.com/2744317644/MusicTag-Studio/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/2744317644/MusicTag-Studio)](https://github.com/2744317644/MusicTag-Studio/releases/latest)
@@ -8,18 +8,18 @@ A local-first, cross-platform music tag editor and library manager for
 Windows 10/11, Android and iOS. Music never leaves the device unless you
 explicitly enable an online metadata provider.
 
-- **Flutter + Dart** — one Material 3 UI for desktop and mobile.
-- **Rust `music_core`** — Lofty-based tag/artwork I/O, transactional file
+- **Flutter + Dart** 鈥?one Material 3 UI for desktop and mobile.
+- **Rust `music_core`** 鈥?Lofty-based tag/artwork I/O, transactional file
   writes, SQLite library and batch operations.
-- **flutter_rust_bridge** — typed FFI between Dart and Rust.
-- **SQLite (`rusqlite`, bundled)** — library index, aggregates, edit and
+- **flutter_rust_bridge** 鈥?typed FFI between Dart and Rust.
+- **SQLite (`rusqlite`, bundled)** 鈥?library index, aggregates, edit and
   rename history, online cache.
-- **Offline first** — editing, scanning, searching and batch tools need no
+- **Offline first** 鈥?editing, scanning, searching and batch tools need no
   network. MusicBrainz and Cover Art Archive are opt-in.
 
 ## Status
 
-**Phases 1–8 are implemented and tested.** Windows is built and launched
+**Phases 1鈥? are implemented and tested.** Windows is built and launched
 locally; Android and iOS are built by GitHub Actions on real Linux/macOS
 runners.
 
@@ -45,9 +45,9 @@ runners.
 
 From [Releases](https://github.com/2744317644/MusicTag-Studio/releases/latest):
 
-- `MusicTagStudio-*-windows-x64.zip` — unzip and run `music_tag_studio.exe`.
-- `MusicTagStudio-*-android.apk` — signed with the project's pinned release key.
-- `MusicTagStudio-*-ios-unsigned.ipa` — unsigned; re-sign with your Apple
+- `MusicTagStudio-*-windows-x64.zip` 鈥?unzip and run `music_tag_studio.exe`.
+- `MusicTagStudio-*-android.apk` 鈥?signed with the project's pinned release key.
+- `MusicTagStudio-*-ios-unsigned.ipa` 鈥?unsigned; re-sign with your Apple
   developer certificate before installing.
 
 The Windows bundle already contains the MSVC runtime. **Do not** move the exe
@@ -189,7 +189,7 @@ CI packages `Runner.app` into `Payload/` and produces an unsigned IPA.
 cargo test -p music_core                       # 45 tests
 cd apps/flutter_app
 flutter analyze
-flutter test                                   # 34 widget/unit tests
+flutter test                                   # 35 widget/unit tests
 flutter test integration_test/core_engine_test.dart -d windows  # 10 FFI tests
 ```
 
@@ -231,4 +231,4 @@ runs the transactional storage self-test.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT 鈥?see [LICENSE](LICENSE).
