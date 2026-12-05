@@ -1,7 +1,7 @@
 # Builds the Windows release bundle that can be copied to another PC.
 # Usage: powershell -ExecutionPolicy Bypass -File scripts/package_windows.ps1
 param(
-    [string]$Version = "0.1.2"
+    [string]$Version = "0.1.3"
 )
 
 $ErrorActionPreference = "Stop"

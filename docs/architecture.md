@@ -1,6 +1,6 @@
 # MusicTag Studio — Architecture
 
-Last updated: Phase 6 (2026-12-05).
+Last updated: Phase 7 (2026-12-05).
 
 Principles: offline first, local first, one shared engine on every platform,
 data safety over write speed.
@@ -99,9 +99,17 @@ Migrations are applied by `PRAGMA user_version` in `library/db.rs`.
 ## Platform boundaries
 
 - Windows: full filesystem paths; verified locally.
-- Android: SAF document URIs are returned by pickers but not yet converted to
-  Rust-readable paths. Planned for Phase 7.
-- iOS: UIDocumentPicker/security-scoped bookmarks planned for Phase 7.
+- Android: pickers return SAF `content://` handles. `MainActivity` copies the
+  selection through `ContentResolver` into `library/imports/` and returns real
+  paths to Rust. A folder tree is walked with `DocumentsContract`, filtered to
+  supported audio extensions, and copied with relative paths preserved. No
+  `MANAGE_EXTERNAL_STORAGE` or broad storage permission is requested.
+- iOS: `AppDelegate` registers the same MethodChannel, uses
+  `startAccessingSecurityScopedResource()` for picked URLs, copies files and
+  directory trees into `library/imports/`, and releases the scope immediately.
+- The engine edits the managed copy. Original SAF documents / security-scoped
+  files are not modified, and there is no in-place write-back yet. The UI states
+  this explicitly after import.
 - Android/iOS builds are produced by GitHub Actions; no local device testing.
 
 ## Format boundaries
@@ -127,6 +135,6 @@ after a round trip. ID3v1-only MP3 files receive a new ID3v2 tag.
 - Phase 4 — editor, batch edit, history/undo. Done.
 - Phase 5 — MusicBrainz/CAA, cache, throttling. Done.
 - Phase 6 — template rename, normalization, batch covers. Done.
-- Phase 7 — Windows/Android/iOS adaptation, SAF/security-scoped roots,
-  permissions, background and large-file handling.
+- Phase 7 — Windows/Android/iOS adaptation, SAF/security-scoped managed
+  imports, platform channels. Done (device testing pending).
 - Phase 8 — full UI/integrity/performance suite, installers, release docs.

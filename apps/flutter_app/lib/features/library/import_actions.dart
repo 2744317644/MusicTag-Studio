@@ -25,17 +25,32 @@ Future<void> pickAndInspectAudio(BuildContext context, WidgetRef ref) async {
     final files = await access.pickAudioFiles(engine.acceptedExtensions);
     if (files.isEmpty || !context.mounted) return;
 
-    final localPaths = files
-        .map((file) => file.path)
-        .whereType<String>()
-        .toList(growable: true);
+    final bridge = ref.read(mobileFileBridgeProvider);
     var managedCopies = 0;
-    final unresolved = files.where((file) => file.path == null).toList();
-    if (unresolved.isNotEmpty) {
-      final bridge = ref.read(mobileFileBridgeProvider);
+    final localPaths = <String>[];
+    if (bridge.isSupported) {
+      // Always materialize mobile selections, even when the plugin exposed a
+      // temporary file path. Only the app-managed copy is durable.
       final location = await ref.read(libraryLocationProvider.future);
-      if (!bridge.isSupported) {
-        final uris = unresolved.map((file) => file.uri).join('\n');
+      if (!context.mounted) return;
+      await Directory(location.importsDir).create(recursive: true);
+      if (!context.mounted) return;
+      final copied = await _runWithSpinner(
+        context,
+        'Importing ${files.length} managed '
+        '${files.length == 1 ? 'copy' : 'copies'}…',
+        () => bridge.copyFiles(
+          uris: files.map((file) => file.uri).toList(),
+          targetDir: location.importsDir,
+        ),
+      );
+      if (copied == null || !context.mounted) return;
+      localPaths.addAll(copied);
+      managedCopies = copied.length;
+    } else {
+      localPaths.addAll(files.map((file) => file.path).whereType<String>());
+      if (localPaths.isEmpty) {
+        final uris = files.map((file) => file.uri).join('\n');
         messenger.showSnackBar(
           SnackBar(
             content: Text(
@@ -48,21 +63,6 @@ Future<void> pickAndInspectAudio(BuildContext context, WidgetRef ref) async {
         );
         return;
       }
-      if (!context.mounted) return;
-      await Directory(location.importsDir).create(recursive: true);
-      if (!context.mounted) return;
-      final copied = await _runWithSpinner(
-        context,
-        'Importing ${unresolved.length} managed '
-        '${unresolved.length == 1 ? 'copy' : 'copies'}…',
-        () => bridge.copyFiles(
-          uris: unresolved.map((file) => file.uri).toList(),
-          targetDir: location.importsDir,
-        ),
-      );
-      if (copied == null || !context.mounted) return;
-      localPaths.addAll(copied);
-      managedCopies = copied.length;
     }
 
     if (localPaths.isEmpty) {
@@ -142,30 +142,8 @@ Future<void> pickMusicFolder(BuildContext context, WidgetRef ref) async {
     final access = ref.read(fileAccessProvider);
     final directory = await access.pickDirectory();
     if (directory == null || !context.mounted) return;
-    if (!directory.isScheme('file')) {
-      final bridge = ref.read(mobileFileBridgeProvider);
-      if (!bridge.isSupported) {
-        await showDialog<void>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Folder access'),
-            content: Text(
-              '$directory\n\n'
-              'This platform returned a document-tree URI. Managed folder '
-              'imports are available on Android and iOS. Desktop builds use a '
-              'real filesystem path.',
-            ),
-            actions: [
-              FilledButton.tonal(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('OK'),
-              ),
-            ],
-          ),
-        );
-        return;
-      }
-
+    final bridge = ref.read(mobileFileBridgeProvider);
+    if (bridge.isSupported) {
       final location = await ref.read(libraryLocationProvider.future);
       if (!context.mounted) return;
       final targetDir =

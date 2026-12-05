@@ -19,7 +19,7 @@ explicitly enable an online metadata provider.
 
 ## Status
 
-**Phases 1–6 are implemented and tested.** Windows is built and launched
+**Phases 1–7 are implemented and tested.** Windows is built and launched
 locally; Android and iOS are built by GitHub Actions on real Linux/macOS
 runners.
 
@@ -27,6 +27,7 @@ runners.
 | --- | --- |
 | Windows build and real window launch | Verified locally |
 | Android APK / unsigned iOS IPA | Built in CI; not device-tested |
+| Android SAF / iOS security-scoped managed imports | Implemented; CI-compiled only |
 | MP3 / FLAC / M4A / OGG / OPUS / WAV / AAC tag and artwork writes | Tested with real samples |
 | Single-track editor, batch edit, verified history/undo | Tested |
 | SQLite library, incremental scan, search, aggregates | Tested |
@@ -62,6 +63,16 @@ out of its folder; Flutter assets are resolved relative to it.
   Recently Edited and Favorites.
 - Search, sort, aggregate by album/artist/genre, favorite toggles.
 - Missing files are pruned; artwork is cached next to the database.
+
+### Mobile file access
+- Android uses the Storage Access Framework picker; iOS uses
+  UIDocumentPicker / Files with security-scoped URLs.
+- Both platforms copy the selection into app-managed storage
+  (`library/imports/`) before indexing, so the Rust engine always reads and
+  writes a verified local path. Original documents are never modified.
+- Folder picks preserve relative paths and are imported as managed copies.
+- No broad storage permission and no `MANAGE_EXTERNAL_STORAGE`; only the
+  user-selected SAF grant is used.
 
 ### Editing
 - Single-track editor with only-changed-field writes.
@@ -145,7 +156,7 @@ cd apps/flutter_app
 flutter pub get
 flutter build windows --release
 cd ../..
-pwsh -File scripts/package_windows.ps1 -Version 0.1.2
+pwsh -File scripts/package_windows.ps1 -Version 0.1.3
 ```
 
 The bundle is written to `dist/MusicTagStudio-<version>-windows-x64.zip`.
@@ -177,7 +188,7 @@ CI packages `Runner.app` into `Payload/` and produces an unsigned IPA.
 cargo test -p music_core                       # 40 tests
 cd apps/flutter_app
 flutter analyze
-flutter test                                   # 27 widget/unit tests
+flutter test                                   # 30 widget/unit tests
 flutter test integration_test/core_engine_test.dart -d windows  # 10 FFI tests
 ```
 
@@ -195,8 +206,11 @@ runs the transactional storage self-test.
 
 ## Known limitations
 
-- Android SAF and iOS security-scoped file access are not yet wired into Rust;
-  persistent library roots are the main Phase 7 item.
+- Android/iOS import a **managed copy** into app storage. In-place write-back
+  to the original SAF document or security-scoped URL is not implemented, so a
+  mobile import does not update the file in its original folder.
+- The iOS folder picker depends on the system document picker; very large
+  folders are copied before indexing and can take time.
 - APE is read-only.
 - M4A `covr` cannot preserve picture type/description.
 - Cover Art Archive downloads depend on `archive.org` reachability.

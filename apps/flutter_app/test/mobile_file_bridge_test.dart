@@ -15,17 +15,16 @@ void main() {
   });
 
   test('copyFiles passes document URIs and returns managed paths', () async {
-    messenger.setMockMethodCallHandler(
-      MethodChannelMobileFileBridge.channel,
-      (call) async {
-        expect(call.method, 'copyToManagedStorage');
-        expect(call.arguments, {
-          'uris': ['content://tree/1', 'content://tree/2'],
-          'targetDir': '/data/app/imports',
-        });
-        return ['/data/app/imports/a.mp3', '/data/app/imports/b.flac'];
-      },
-    );
+    messenger.setMockMethodCallHandler(MethodChannelMobileFileBridge.channel, (
+      call,
+    ) async {
+      expect(call.method, 'copyToManagedStorage');
+      expect(call.arguments, {
+        'uris': ['content://tree/1', 'content://tree/2'],
+        'targetDir': '/data/app/imports',
+      });
+      return ['/data/app/imports/a.mp3', '/data/app/imports/b.flac'];
+    });
 
     final paths = await bridge.copyFiles(
       uris: [Uri.parse('content://tree/1'), Uri.parse('content://tree/2')],
@@ -36,17 +35,16 @@ void main() {
   });
 
   test('copyDirectory passes the tree URI and returns copied files', () async {
-    messenger.setMockMethodCallHandler(
-      MethodChannelMobileFileBridge.channel,
-      (call) async {
-        expect(call.method, 'copyDirectoryToManagedStorage');
-        expect(call.arguments, {
-          'uri': 'content://tree/music',
-          'targetDir': '/data/app/imports/folders/1',
-        });
-        return ['/data/app/imports/folders/1/Album/01.mp3'];
-      },
-    );
+    messenger.setMockMethodCallHandler(MethodChannelMobileFileBridge.channel, (
+      call,
+    ) async {
+      expect(call.method, 'copyDirectoryToManagedStorage');
+      expect(call.arguments, {
+        'uri': 'content://tree/music',
+        'targetDir': '/data/app/imports/folders/1',
+      });
+      return ['/data/app/imports/folders/1/Album/01.mp3'];
+    });
 
     final paths = await bridge.copyDirectory(
       uri: Uri.parse('content://tree/music'),
@@ -79,4 +77,3 @@ void main() {
     );
   });
 }
-
