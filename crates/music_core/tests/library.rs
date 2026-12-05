@@ -51,13 +51,20 @@ fn folder_prefix_limits_songs_and_accepts_a_trailing_separator() {
     let root = fixture.music.canonicalize().unwrap();
     let root_text = root.to_string_lossy();
 
-    let page =
-        library::songs(&fixture.db, None, "title", false, Some(&root_text), 50, 0).unwrap();
+    let page = library::songs(&fixture.db, None, "title", false, Some(&root_text), 50, 0).unwrap();
     assert_eq!(page.total, 3);
 
     let with_separator = format!("{}{}", root_text, std::path::MAIN_SEPARATOR);
-    let page =
-        library::songs(&fixture.db, None, "title", false, Some(&with_separator), 50, 0).unwrap();
+    let page = library::songs(
+        &fixture.db,
+        None,
+        "title",
+        false,
+        Some(&with_separator),
+        50,
+        0,
+    )
+    .unwrap();
     assert_eq!(page.total, 3);
 
     let unrelated = fixture
@@ -67,8 +74,7 @@ fn folder_prefix_limits_songs_and_accepts_a_trailing_separator() {
         .join("somewhere-else")
         .to_string_lossy()
         .to_string();
-    let page =
-        library::songs(&fixture.db, None, "title", false, Some(&unrelated), 50, 0).unwrap();
+    let page = library::songs(&fixture.db, None, "title", false, Some(&unrelated), 50, 0).unwrap();
     assert_eq!(page.total, 0);
 }
 
