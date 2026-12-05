@@ -54,6 +54,21 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Configure Android signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > apps/flutter_app/android/musictag-release.jks
+          cat > apps/flutter_app/android/key.properties <<EOF
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=../musictag-release.jks
+          EOF
       - name: Build release APK
         working-directory: apps/flutter_app
         run: |
@@ -63,11 +78,11 @@ jobs:
         run: |
           mkdir -p dist
           cp apps/flutter_app/build/app/outputs/flutter-apk/app-release.apk \
-             dist/MusicTagStudio-0.1.0-android-arm64.apk
+             dist/MusicTagStudio-0.1.1-android.apk
       - uses: actions/upload-artifact@v4
         with:
           name: android-release
-          path: dist/MusicTagStudio-0.1.0-android-arm64.apk
+          path: dist/MusicTagStudio-0.1.1-android.apk
           if-no-files-found: error
 
   ios:
@@ -88,16 +103,16 @@ jobs:
         run: |
           flutter pub get
           flutter build ios --release --no-codesign
-      - name: Zip .app
+      - name: Package unsigned IPA
         run: |
-          mkdir -p dist
-          ditto -c -k --sequesterRsrc --keepParent \
-            apps/flutter_app/build/ios/iphoneos/Runner.app \
-            dist/MusicTagStudio-0.1.0-ios-unsigned.zip
+          mkdir -p dist/Payload
+          cp -R apps/flutter_app/build/ios/iphoneos/Runner.app dist/Payload/
+          cd dist
+          zip -qry MusicTagStudio-0.1.1-ios-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: ios-release
-          path: dist/MusicTagStudio-0.1.0-ios-unsigned.zip
+          path: dist/MusicTagStudio-0.1.1-ios-unsigned.ipa
           if-no-files-found: error
 
   release:
@@ -115,13 +130,13 @@ jobs:
         with:
           generate_release_notes: true
           body: |
-            MusicTag Studio 0.1.0 — Phase 1–4 (offline tag engine, SQLite library,
+            MusicTag Studio 0.1.1 — Phase 1–4 (offline tag engine, SQLite library,
             tag editor, batch editing, verified history rollback).
 
             Assets:
             - Windows x64 portable bundle (unzip and run music_tag_studio.exe).
-            - Android release APK (signed with the debug key for this preview).
-            - iOS unsigned Runner.app archive (requires signing with your own
+            - Android release APK signed with the pinned MusicTag Studio release key.
+            - iOS unsigned IPA (Payload/Runner.app; requires signing with your own
               Apple developer identity before installing on a device).
 
             Android/iOS builds are produced by GitHub Actions; Windows is also
@@ -130,4 +145,4 @@ jobs:
           files: |
             artifacts/windows-release/*.zip
             artifacts/android-release/*.apk
-            artifacts/ios-release/*.zip
+            artifacts/ios-release/*.ipa
