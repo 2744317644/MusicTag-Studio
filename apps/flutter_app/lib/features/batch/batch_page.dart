@@ -218,9 +218,7 @@ class _BatchPageState extends ConsumerState<BatchPage> {
       );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             context.trArgs('Batch operation failed: {error}', {

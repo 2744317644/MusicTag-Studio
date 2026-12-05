@@ -8,7 +8,7 @@ A local-first, cross-platform music tag editor and library manager for
 Windows 10/11, Android and iOS. Music never leaves the device unless you
 explicitly enable an online metadata provider.
 
-- **Flutter + Dart** - one frosted-glass UI for desktop and mobile.
+- **Flutter + Dart** - one SaltUI-inspired UI for desktop and mobile.
 - **Rust `music_core`** - Lofty-based tag/artwork I/O, transactional file
   writes, SQLite library and batch operations.
 - **flutter_rust_bridge** - typed FFI between Dart and Rust.
@@ -30,7 +30,7 @@ GitHub Actions on Linux/macOS runners.
 | Android SAF / iOS security-scoped managed imports | Implemented; CI-compiled only |
 | MP3 / FLAC / M4A / OGG / OPUS / WAV / AAC tag and artwork writes | Tested with real samples |
 | Folder-first workspace, dense table, embedded editor | Implemented and tested |
-| Frosted-glass design system (gradient surfaces, glass panels) | Implemented; Windows verified |
+| SaltUI-inspired design system (flat surfaces, blue highlight, capsule actions) | Implemented; Windows verified |
 | Single-track editor, batch edit, verified history/undo | Tested |
 | SQLite library, incremental scan, search, aggregates | Tested |
 | Template batch rename with DB update and undo | Tested |
@@ -56,7 +56,7 @@ From [Releases](https://github.com/2744317644/MusicTag-Studio/releases/latest):
 The Windows bundle already contains the MSVC runtime. **Do not** move the exe
 out of its folder; Flutter assets are resolved relative to it.
 
-![MusicTag Studio on Windows](docs/screenshots/windows-glass.png)
+![MusicTag Studio on Windows](docs/screenshots/windows-saltui.png)
 
 ## Features
 
@@ -174,7 +174,7 @@ cd apps/flutter_app
 flutter pub get
 flutter build windows --release
 cd ../..
-pwsh -File scripts/package_windows.ps1 -Version 0.1.9
+pwsh -File scripts/package_windows.ps1 -Version 0.2.0
 ```
 
 The bundle is written to `dist/MusicTagStudio-<version>-windows-x64.zip`.
@@ -244,6 +244,7 @@ self-test.
 ## Documentation
 
 - [Architecture](docs/architecture.md)
+- [SaltUI-inspired design](docs/saltui-design.md)
 - [Release and installation guide](docs/release.md)
 - [Phase 9 report](docs/phase-9-report.md)
 - [Phase 8 report](docs/phase-8-report.md)

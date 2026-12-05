@@ -29,9 +29,7 @@ Future<bool> applyFrontCover(
     if (bytes.length > _maxCoverBytes) {
       messenger.showSnackBar(
         SnackBar(
-          content: Text(
-            context.tr('Cover images must be 12 MB or smaller.'),
-          ),
+          content: Text(context.tr('Cover images must be 12 MB or smaller.')),
         ),
       );
       return false;
@@ -109,10 +107,7 @@ Future<bool> applyFrontCover(
         content: SizedBox(
           width: 560,
           child: Text(
-            '${context.trArgs('{count} of {total} file(s) updated.', {
-              'count': report.succeeded,
-              'total': report.requested,
-            })}\n\n'
+            '${context.trArgs('{count} of {total} file(s) updated.', {'count': report.succeeded, 'total': report.requested})}\n\n'
             '${report.items.where((item) => !item.success).map((item) => '${item.path}: ${item.error ?? 'failed'}').join('\n')}',
           ),
         ),

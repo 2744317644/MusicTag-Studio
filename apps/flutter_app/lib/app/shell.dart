@@ -12,7 +12,7 @@ import '../features/shared/empty_state.dart';
 import '../l10n/app_localizations.dart';
 import '../src/rust/api.dart' as rust;
 import 'destinations.dart';
-import 'glass.dart';
+import 'salt_ui.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.state, required this.child});
@@ -52,28 +52,26 @@ class _DesktopShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(8),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              width: 252,
-              child: GlassPanel(
-                borderRadius: 26,
-                blur: 30,
+              width: 236,
+              child: SaltPanel(
+                radius: 12,
                 child: _Sidebar(currentPath: currentPath),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             Expanded(child: child),
             if (showInspector) ...[
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               SizedBox(
-                width: 320,
-                child: GlassPanel(
-                  borderRadius: 26,
-                  blur: 30,
-                  padding: const EdgeInsets.all(18),
+                width: 300,
+                child: SaltPanel(
+                  radius: 12,
+                  padding: const EdgeInsets.all(16),
                   child: const _InspectorPanel(),
                 ),
               ),
@@ -136,43 +134,36 @@ class _Sidebar extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
             child: Row(
               children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        theme.colorScheme.primary,
-                        theme.colorScheme.tertiary,
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(14),
+                    color: theme.colorScheme.primary,
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Icon(
                     Icons.graphic_eq_rounded,
                     color: Colors.white,
+                    size: 20,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'MusicTag',
                       style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     Text(
                       'STUDIO',
                       style: theme.textTheme.labelSmall?.copyWith(
-                        letterSpacing: 2.4,
+                        letterSpacing: 1.8,
                         color: theme.colorScheme.onSurfaceVariant,
                         fontSize: 9,
                       ),
@@ -188,15 +179,12 @@ class _Sidebar extends ConsumerWidget {
               children: [
                 for (final entry in sections.entries) ...[
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 16, 12, 6),
+                    padding: const EdgeInsets.fromLTRB(10, 14, 10, 4),
                     child: Text(
-                      context.tr(entry.key).toUpperCase(),
+                      context.tr(entry.key),
                       style: theme.textTheme.labelSmall?.copyWith(
-                        letterSpacing: 1.4,
-                        fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.8,
-                        ),
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ),
@@ -210,20 +198,19 @@ class _Sidebar extends ConsumerWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
             child: Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer.withValues(
-                  alpha: 0.28,
-                ),
-                borderRadius: BorderRadius.circular(16),
+                color: theme.colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: theme.colorScheme.outlineVariant),
               ),
               child: Row(
                 children: [
                   Icon(
                     Icons.offline_bolt_rounded,
-                    size: 18,
+                    size: 16,
                     color: theme.colorScheme.primary,
                   ),
                   const SizedBox(width: 8),
@@ -258,24 +245,24 @@ class _SidebarTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 1),
       child: Material(
         color: selected
-            ? theme.colorScheme.primaryContainer.withValues(alpha: 0.55)
+            ? theme.colorScheme.primary.withValues(alpha: 0.10)
             : Colors.transparent,
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(6),
         child: InkWell(
-          borderRadius: BorderRadius.circular(13),
+          borderRadius: BorderRadius.circular(6),
           onTap: () => context.go(destination.path),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: Row(
               children: [
                 Icon(
                   selected ? destination.selectedIcon : destination.icon,
-                  size: 20,
+                  size: 18,
                   color: selected
-                      ? theme.colorScheme.onPrimaryContainer
+                      ? theme.colorScheme.primary
                       : theme.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     context.tr(destination.label),
@@ -284,7 +271,7 @@ class _SidebarTile extends StatelessWidget {
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                       color: selected
-                          ? theme.colorScheme.onPrimaryContainer
+                          ? theme.colorScheme.primary
                           : theme.colorScheme.onSurface,
                     ),
                   ),
@@ -313,7 +300,7 @@ class _SelectedTrack extends ConsumerWidget {
         AspectRatio(
           aspectRatio: 1,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(8),
             child: cover != null && cover.existsSync()
                 ? Image.file(cover, fit: BoxFit.cover)
                 : Container(
@@ -515,7 +502,7 @@ class _InspectorPanel extends ConsumerWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
                   Icons.album_rounded,

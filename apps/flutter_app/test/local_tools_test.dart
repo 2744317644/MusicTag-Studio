@@ -5,10 +5,7 @@ import 'package:music_tag_studio/data/local_tools.dart';
 void main() {
   group('filename template parser', () {
     test('parses artist and title', () {
-      final fields = parseFilename(
-        '%artist% - %title%',
-        'Radiohead - Creep',
-      );
+      final fields = parseFilename('%artist% - %title%', 'Radiohead - Creep');
       expect(fields['artist'], 'Radiohead');
       expect(fields['title'], 'Creep');
     });
@@ -49,7 +46,8 @@ void main() {
     });
 
     test('plain lyrics strips metadata and timestamps', () {
-      const source = '[ti:Song]\n[ar:Artist]\n[00:01.00]Hello\n'
+      const source =
+          '[ti:Song]\n[ar:Artist]\n[00:01.00]Hello\n'
           '[00:02.50][00:03.00]World';
       expect(plainLyricsFromLrc(source), 'Hello\nWorld');
     });

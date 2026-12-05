@@ -22,23 +22,27 @@ class PageHeader extends StatelessWidget {
       children: [
         if (eyebrow != null) ...[
           Text(
-            eyebrow!.toUpperCase(),
-            style: theme.textTheme.labelSmall?.copyWith(
-              letterSpacing: 1.6,
-              fontWeight: FontWeight.w700,
+            eyebrow!,
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w600,
               color: theme.colorScheme.primary,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
         ],
-        Text(title, style: theme.textTheme.headlineMedium),
+        Text(
+          title,
+          style: theme.textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         if (subtitle != null) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             subtitle!,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
-              height: 1.45,
+              height: 1.4,
             ),
           ),
         ],
@@ -46,7 +50,7 @@ class PageHeader extends StatelessWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 28, 28, 18),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final stackActions = actions.isNotEmpty && constraints.maxWidth < 620;

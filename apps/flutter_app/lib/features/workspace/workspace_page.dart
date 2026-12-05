@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/glass.dart';
+import '../../app/salt_ui.dart';
 import '../../app/locale_controller.dart';
 import '../../app/theme_mode.dart';
 import '../../core/platform/file_access.dart';
@@ -73,6 +73,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
   int? _selectedId;
   final Set<int> _checked = {};
   bool _opening = false;
+  bool _autoSelected = false;
 
   @override
   void initState() {
@@ -91,7 +92,10 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
           .read(libraryRepositoryProvider.future)
           .then((repository) => repository.scanFolder(root));
       if (!mounted) return;
-      setState(() => _rootPath = report.rootPath);
+      setState(() {
+        _rootPath = report.rootPath;
+        _autoSelected = false;
+      });
       ref.read(libraryRevisionProvider.notifier).bump();
     } catch (error) {
       if (!mounted) return;
@@ -177,6 +181,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
         _rootPath = report.rootPath;
         _selectedId = null;
         _checked.clear();
+        _autoSelected = false;
       });
       ref.read(libraryRevisionProvider.notifier).bump();
       final message = context.trArgs(
@@ -365,30 +370,38 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
           )
         : ref.watch(songsProvider(query));
 
+    final firstSong = page.asData?.value.items.firstOrNull;
+    if (firstSong != null && !_autoSelected) {
+      _autoSelected = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _selectedId != null) return;
+        setState(() => _selectedId = firstSong.id);
+        ref.read(selectedSongProvider.notifier).select(firstSong);
+      });
+    }
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
           child: Column(
             children: [
-              GlassPanel(
-                borderRadius: 20,
-                blur: 22,
+              SaltPanel(
+                radius: 10,
                 padding: EdgeInsets.zero,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [_buildMenuBar(theme), _buildToolbar(theme, page)],
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final wide = constraints.maxWidth >= 980;
-                    final table = GlassPanel(
-                      borderRadius: 22,
-                      blur: 24,
+                    final table = SaltPanel(
+                      radius: 10,
                       padding: EdgeInsets.zero,
                       child: _buildTable(theme, page),
                     );
@@ -398,9 +411,8 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
                       children: [
                         SizedBox(
                           width: 396,
-                          child: GlassPanel(
-                            borderRadius: 22,
-                            blur: 24,
+                          child: SaltPanel(
+                            radius: 10,
                             padding: EdgeInsets.zero,
                             child: _selectedId == null
                                 ? _buildEmptyEditor(theme)
@@ -411,14 +423,14 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
                                   ),
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 8),
                         Expanded(child: table),
                       ],
                     );
                   },
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               _buildStatusBar(theme, page),
             ],
           ),
@@ -645,7 +657,7 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
                       onPressed: () => showAboutDialog(
                         context: context,
                         applicationName: 'MusicTag Studio',
-                        applicationVersion: '0.1.9',
+                        applicationVersion: '0.2.0',
                         applicationLegalese: 'MIT · local-first music tags',
                       ),
                       child: Text(context.tr('About')),
@@ -682,8 +694,8 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
     final selected = _selectedSongs(items);
     final enabled = selected.isNotEmpty;
     return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: const BoxDecoration(color: Colors.transparent),
       child: Row(
         children: [
@@ -840,16 +852,16 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 72,
-                height: 72,
+                width: 64,
+                height: 64,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(22),
+                  color: theme.colorScheme.primary.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   Icons.folder_open_rounded,
-                  size: 34,
-                  color: theme.colorScheme.onPrimaryContainer,
+                  size: 30,
+                  color: theme.colorScheme.primary,
                 ),
               ),
               const SizedBox(height: 18),
@@ -889,15 +901,11 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
     List<rust.SongRow> songs,
   ) {
     return Container(
-      height: 38,
+      height: 34,
       decoration: BoxDecoration(
-        color: theme.brightness == Brightness.dark
-            ? Colors.white.withValues(alpha: 0.06)
-            : Colors.white.withValues(alpha: 0.45),
+        color: theme.colorScheme.surfaceContainerHighest,
         border: Border(
-          bottom: BorderSide(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
-          ),
+          bottom: BorderSide(color: theme.colorScheme.outlineVariant),
         ),
       ),
       child: Row(
@@ -961,9 +969,9 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
     final checked = _checked.contains(song.id);
     return Material(
       color: selected
-          ? theme.colorScheme.primaryContainer.withValues(alpha: 0.55)
+          ? theme.colorScheme.primary.withValues(alpha: 0.10)
           : checked
-          ? theme.colorScheme.secondaryContainer.withValues(alpha: 0.35)
+          ? theme.colorScheme.primary.withValues(alpha: 0.05)
           : Colors.transparent,
       child: InkWell(
         key: ValueKey('workspace-row-${song.id}'),
@@ -973,12 +981,10 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
         }),
         onDoubleTap: () => context.push('/editor/${song.id}'),
         child: Container(
-          height: 38,
+          height: 34,
           decoration: BoxDecoration(
             border: Border(
-              bottom: BorderSide(
-                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
-              ),
+              bottom: BorderSide(color: theme.colorScheme.outlineVariant),
             ),
           ),
           child: Row(
@@ -1114,13 +1120,11 @@ class _WorkspacePageState extends ConsumerState<WorkspacePage> {
       0,
       (sum, song) => sum + (song.durationMs?.toInt() ?? 0),
     );
-    return GlassPanel(
-      borderRadius: 14,
-      blur: 16,
-      shadow: false,
+    return SaltPanel(
+      radius: 8,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: SizedBox(
-        height: 28,
+        height: 26,
         child: Row(
           children: [
             Text(

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
-import 'app/glass.dart';
+import 'app/salt_ui.dart';
 import 'app/theme.dart';
 import 'core/engine/core_engine.dart';
 import 'src/rust/frb_generated.dart';
@@ -43,27 +43,21 @@ class _BootSplash extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      builder: (context, child) =>
-          GlassBackdrop(child: child ?? const SizedBox.shrink()),
       home: Scaffold(
         body: Center(
-          child: GlassPanel(
-            borderRadius: 28,
-            blur: 30,
+          child: SaltPanel(
+            radius: 10,
+            shadow: true,
             padding: const EdgeInsets.fromLTRB(40, 36, 40, 32),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 72,
-                  height: 72,
+                  width: 64,
+                  height: 64,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(22),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF9B7BFF), Color(0xFF5B3FD6)],
-                    ),
+                    borderRadius: BorderRadius.circular(10),
+                    color: SaltPalette.highlight,
                   ),
                   child: const Icon(
                     Icons.graphic_eq_rounded,

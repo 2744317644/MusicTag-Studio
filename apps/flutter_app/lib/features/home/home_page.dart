@@ -247,24 +247,12 @@ class _HeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return LayoutBuilder(
-      builder: (context, constraints) {
-        final showArt = constraints.maxWidth >= 620;
+      builder: (context, _) {
         return Container(
-          padding: EdgeInsets.all(showArt ? 30 : 24),
+          padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                theme.colorScheme.primary,
-                Color.lerp(
-                  theme.colorScheme.primary,
-                  theme.colorScheme.tertiary,
-                  0.55,
-                )!,
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(28),
+            color: theme.colorScheme.primary,
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
             children: [
@@ -286,8 +274,8 @@ class _HeroCard extends StatelessWidget {
                       style: theme.textTheme.headlineSmall?.copyWith(
                         color: Colors.white,
                         height: 1.15,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.2,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -324,94 +312,10 @@ class _HeroCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (showArt) ...[
-                const SizedBox(width: 26),
-                const _CoverCluster(),
-              ],
             ],
           ),
         );
       },
-    );
-  }
-}
-
-class _CoverCluster extends StatelessWidget {
-  const _CoverCluster();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 190,
-      height: 160,
-      child: Stack(
-        children: [
-          Positioned(
-            right: 0,
-            top: 0,
-            child: Transform.rotate(
-              angle: 0.09,
-              child: _cover(
-                const LinearGradient(
-                  colors: [Color(0xFF14121C), Color(0xFF3E3358)],
-                ),
-                Icons.nightlife_rounded,
-              ),
-            ),
-          ),
-          Positioned(
-            left: 4,
-            bottom: 0,
-            child: Transform.rotate(
-              angle: -0.08,
-              child: _cover(
-                const LinearGradient(
-                  colors: [Color(0xFFF0C9A8), Color(0xFFC77D5C)],
-                ),
-                Icons.wb_twilight_rounded,
-                dark: true,
-              ),
-            ),
-          ),
-          Positioned(
-            left: 56,
-            top: 26,
-            child: Transform.rotate(
-              angle: 0.02,
-              child: _cover(
-                const LinearGradient(
-                  colors: [Color(0xFFCFE3FF), Color(0xFF6A8FBF)],
-                ),
-                Icons.waves_rounded,
-                dark: true,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _cover(Gradient gradient, IconData icon, {bool dark = false}) {
-    return Container(
-      width: 108,
-      height: 108,
-      decoration: BoxDecoration(
-        gradient: gradient,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x33000000),
-            blurRadius: 24,
-            offset: Offset(0, 12),
-          ),
-        ],
-      ),
-      child: Icon(
-        icon,
-        size: 40,
-        color: dark ? const Color(0xAA1A1720) : Colors.white70,
-      ),
     );
   }
 }

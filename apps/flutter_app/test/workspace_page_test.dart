@@ -16,7 +16,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('folder workspace opens a folder and edits a selected row', (
+  testWidgets('folder workspace opens a folder and auto-selects its first row', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1600, 1000);
@@ -48,18 +48,13 @@ void main() {
     await tester.tap(find.text('打开文件夹'));
     await tester.pumpAndSettle();
 
-    expect(find.text('选择一首歌曲以编辑标签'), findsOneWidget);
-    expect(find.text('Sample Track'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('workspace-row-7')));
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pumpAndSettle();
-
+    expect(find.text('Sample Track'), findsWidgets);
     expect(find.byType(TagEditorPage), findsOneWidget);
     expect(find.text('编辑标签'), findsOneWidget);
     expect(find.text('保存'), findsOneWidget);
   });
 
-  testWidgets('view menu switches to the dark glass theme', (tester) async {
+  testWidgets('view menu switches to the SaltUI dark theme', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -93,7 +88,7 @@ void main() {
 
     final dialogTheme = Theme.of(tester.element(find.byType(Scaffold).first))
         .dialogTheme;
-    expect(dialogTheme.backgroundColor!.a, lessThan(0.95));
-    expect(dialogTheme.elevation, greaterThan(0));
+    expect(dialogTheme.backgroundColor!.a, 1);
+    expect(dialogTheme.elevation, 0);
   });
 }
