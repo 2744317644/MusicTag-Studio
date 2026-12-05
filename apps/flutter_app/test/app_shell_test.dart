@@ -85,7 +85,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final preferences = await SharedPreferences.getInstance();
-    expect(preferences.getBool('online.musicbrainz'), isFalse);
+    expect(preferences.getBool('online.musicbrainz'), isTrue);
   });
 
   testWidgets('mobile shell uses bottom navigation', (tester) async {

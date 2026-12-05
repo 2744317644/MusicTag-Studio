@@ -9,6 +9,7 @@ import 'package:music_tag_studio/data/online/online_metadata.dart';
 import 'package:music_tag_studio/data/online/online_providers.dart';
 import 'package:music_tag_studio/features/tag_editor/tag_editor_page.dart';
 import 'package:music_tag_studio/src/rust/api.dart' as rust;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/test_doubles.dart';
 
@@ -70,6 +71,13 @@ class _FakeOnlineService implements OnlineMetadataService {
 }
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({
+      'online.musicbrainz': true,
+      'online.cover_art': true,
+    });
+  });
+
   testWidgets('editor loads once, sends only changed fields, saves safely', (
     tester,
   ) async {

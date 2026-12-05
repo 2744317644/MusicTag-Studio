@@ -80,8 +80,10 @@ $env:Path = "E:\App\flutter\bin;$env:Path"
 
 ```powershell
 $env:Path = "E:\App\flutter\bin;$env:Path"
-flutter pub get --directory apps/flutter_app
-flutter build windows --release --project-dir apps/flutter_app
+cd apps/flutter_app
+flutter pub get
+flutter build windows --release
+cd ..\..
 powershell -ExecutionPolicy Bypass -File scripts/package_windows.ps1
 ```
 

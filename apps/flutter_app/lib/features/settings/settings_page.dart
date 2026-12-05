@@ -443,8 +443,8 @@ class _OnlineSection extends ConsumerWidget {
       icon: Icons.cloud_outlined,
       title: 'Online metadata',
       description:
-          'Optional MusicBrainz and Cover Art Archive lookups. Offline editing '
-          'never waits for the network.',
+          'Optional MusicBrainz and Cover Art Archive lookups, off by default. '
+          'Offline editing never waits for the network.',
       child: Column(
         children: [
           _ProviderSwitch(

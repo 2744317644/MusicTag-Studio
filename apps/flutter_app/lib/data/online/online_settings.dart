@@ -6,8 +6,8 @@ const _coverArtKey = 'online.cover_art';
 
 class OnlineSettings {
   const OnlineSettings({
-    this.musicBrainzEnabled = true,
-    this.coverArtEnabled = true,
+    this.musicBrainzEnabled = false,
+    this.coverArtEnabled = false,
   });
 
   final bool musicBrainzEnabled;
@@ -34,8 +34,8 @@ class OnlineSettingsController extends Notifier<OnlineSettings> {
     try {
       final preferences = await SharedPreferences.getInstance();
       state = OnlineSettings(
-        musicBrainzEnabled: preferences.getBool(_musicBrainzKey) ?? true,
-        coverArtEnabled: preferences.getBool(_coverArtKey) ?? true,
+        musicBrainzEnabled: preferences.getBool(_musicBrainzKey) ?? false,
+        coverArtEnabled: preferences.getBool(_coverArtKey) ?? false,
       );
     } catch (_) {
       // The in-memory defaults keep online lookup usable without preferences.

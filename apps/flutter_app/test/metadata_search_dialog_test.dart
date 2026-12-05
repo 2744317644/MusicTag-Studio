@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_tag_studio/data/online/online_metadata.dart';
 import 'package:music_tag_studio/data/online/online_providers.dart';
 import 'package:music_tag_studio/features/tag_editor/metadata_search_dialog.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeService implements OnlineMetadataService {
   _FakeService({this.error});
@@ -49,6 +50,13 @@ class _FakeService implements OnlineMetadataService {
 }
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({
+      'online.musicbrainz': true,
+      'online.cover_art': true,
+    });
+  });
+
   testWidgets('searches, selects a recording and returns staged fields', (
     tester,
   ) async {

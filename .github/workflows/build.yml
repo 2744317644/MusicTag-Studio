@@ -82,7 +82,9 @@ jobs:
       - name: Verify pinned APK signature
         run: |
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
-          "$APKSIGNER" verify --print-certs dist/MusicTagStudio-0.1.1-android.apk
+          OUTPUT=$("$APKSIGNER" verify --print-certs dist/MusicTagStudio-0.1.1-android.apk)
+          echo "$OUTPUT"
+          echo "$OUTPUT" | grep -qi '96f2045921399aee667167fa611c13c0ed8050a41fb2d3e74aad0c7010f47a5c'
       - uses: actions/upload-artifact@v4
         with:
           name: android-release
@@ -114,6 +116,10 @@ jobs:
           cd dist
           zip -qry MusicTagStudio-0.1.1-ios-unsigned.ipa Payload
           unzip -l MusicTagStudio-0.1.1-ios-unsigned.ipa | grep 'Payload/Runner.app/Info.plist'
+          if unzip -l MusicTagStudio-0.1.1-ios-unsigned.ipa | grep -q 'Payload/Runner.app/_CodeSignature'; then
+            echo "iOS app unexpectedly contains a root code signature"
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: ios-release
@@ -135,8 +141,9 @@ jobs:
         with:
           generate_release_notes: true
           body: |
-            MusicTag Studio 0.1.1 — Phase 1–4 (offline tag engine, SQLite library,
-            tag editor, batch editing, verified history rollback).
+            MusicTag Studio 0.1.1 — Phase 1–5 (offline tag engine, SQLite library,
+            tag editor, batch editing, verified history rollback, online metadata
+            matching).
 
             Assets:
             - Windows x64 portable bundle (unzip and run music_tag_studio.exe).
